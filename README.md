@@ -11,6 +11,22 @@ Complete Astro source for the Food Sex Alcohol Founding Edition, Issue No. 1.
 - Local production photography with no external image dependency
 - Zero required environment variables
 
+## Private editorial control room
+
+The owner-only workflow is isolated at `/editorial`. Public publication routes remain prerendered; only the dashboard and its protected API routes use the Vercel server adapter.
+
+Local development opens seeded preview records when owner credentials are absent. Production refuses access until these server-only environment variables are configured:
+
+```text
+FSA_OWNER_EMAIL
+FSA_OWNER_PASSWORD
+FSA_SESSION_SECRET
+```
+
+For durable editorial records, provision Neon Postgres through the Vercel Marketplace, set `DATABASE_URL`, and apply [`db/editorial-schema.sql`](db/editorial-schema.sql). Until that database is connected, dashboard decisions are explicitly labeled as session-only preview changes.
+
+The public repository contains only approved publishing fields. Contributor contact information, consent evidence, private boundaries, internal notes, and unpublished drafts belong in the private database.
+
 ## Run locally
 
 ```bash
@@ -52,12 +68,21 @@ After that, every push to the connected production branch creates a new Vercel d
 ```text
 src/
   components/Home.tsx     Interactive publication experience
+  components/EditorialDashboard.tsx  Private editorial workflow
+  data/editorial.ts        Typed seeded issue and story records
+  lib/editorialAuth.ts     Signed owner session handling
+  lib/editorialStore.ts    Neon-backed editorial storage boundary
   layouts/Layout.astro    Document shell and social metadata
   pages/index.astro       Homepage
+  pages/editorial/        Owner-only dashboard route
+  pages/api/editorial/    Protected workflow endpoints
   pages/404.astro         Custom not-found page
   styles/global.css       Complete editorial visual system
+  styles/editorial.css    Dashboard visual system
 public/
   images/                 Bundled editorial photography
+db/
+  editorial-schema.sql    Durable workflow schema and audit trail
 astro.config.mjs          Astro, React and Tailwind configuration
 package.json              Commands and dependencies
 vercel.json               Vercel framework detection

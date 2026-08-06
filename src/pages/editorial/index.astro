@@ -1,0 +1,56 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import EditorialDashboard from "../../components/EditorialDashboard";
+import { EDITORIAL_SESSION_COOKIE, getEditorialOwnerConfig, validateEditorialSession } from "../../lib/editorialAuth";
+import { getEditorialSnapshot } from "../../lib/editorialStore";
+import "../../styles/editorial.css";
+
+export const prerender = false;
+
+Astro.response.headers.set("Cache-Control", "private, no-store, max-age=0");
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+Astro.response.headers.set("Referrer-Policy", "same-origin");
+
+const config = getEditorialOwnerConfig();
+const developmentAccess = import.meta.env.DEV && !config.configured;
+const session = developmentAccess
+  ? { email: "development@foodsexalcohol.com" }
+  : await validateEditorialSession(Astro.cookies.get(EDITORIAL_SESSION_COOKIE)?.value, config.sessionSecret);
+const configurationMissing = import.meta.env.PROD && !config.configured;
+const invalidLogin = Astro.url.searchParams.get("error") === "invalid";
+const snapshot = session ? await getEditorialSnapshot() : null;
+---
+
+<Layout title="FSA Editorial Control Room" description="Private editorial workflow for Food Sex Alcohol." noindex>
+  {configurationMissing ? (
+    <main class="ed-login-shell">
+      <section class="ed-login-panel ed-config-panel">
+        <div class="ed-login-brand"><span>FOOD <i>·</i> SEX <i>·</i> ALCOHOL</span><small>Editorial control room</small></div>
+        <p class="ed-login-kicker">Configuration required</p>
+        <h1>Keep the private room private.</h1>
+        <p>Set <code>FSA_OWNER_EMAIL</code>, <code>FSA_OWNER_PASSWORD</code>, and <code>FSA_SESSION_SECRET</code> in the Vercel project before opening this route.</p>
+        <a href="/">Return to the publication <span>→</span></a>
+      </section>
+      <aside class="ed-login-quote"><p>“Human judgment leads.<br/>Private controls stay strict.”</p><span>FSA editorial standard</span></aside>
+    </main>
+  ) : session && snapshot ? (
+    <EditorialDashboard initialSnapshot={snapshot} ownerEmail={session.email} developmentAccess={developmentAccess} client:load />
+  ) : (
+    <main class="ed-login-shell">
+      <section class="ed-login-panel">
+        <div class="ed-login-brand"><span>FOOD <i>·</i> SEX <i>·</i> ALCOHOL</span><small>Editorial control room</small></div>
+        <p class="ed-login-kicker">Private workspace</p>
+        <h1>Enter the<br/>control room.</h1>
+        <p>Owner access only. Decisions recorded here travel with the exact revision they approve.</p>
+        <form method="post" action="/api/editorial/login">
+          <label><span>Email</span><input type="email" name="email" autocomplete="username" required /></label>
+          <label><span>Password</span><input type="password" name="password" autocomplete="current-password" required /></label>
+          {invalidLogin && <p class="ed-login-error" role="alert">That owner email and password did not match.</p>}
+          <button type="submit">Enter workspace <span>→</span></button>
+        </form>
+        <a href="/">Return to the publication</a>
+      </section>
+      <aside class="ed-login-quote"><p>“Life is short.<br/>Spend it well.”</p><span>Founding Edition · Issue No. 1</span></aside>
+    </main>
+  )}
+</Layout>
