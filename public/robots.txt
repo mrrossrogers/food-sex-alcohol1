@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /editorial
+Disallow: /api/
+
+Sitemap: https://foodsexalcohol.com/sitemap.xml

@@ -15,6 +15,7 @@ const {
 
 const canonicalPath = Astro.url.pathname === "/" ? "/" : Astro.url.pathname.replace(/\/+$/, "");
 const canonicalURL = new URL(canonicalPath, Astro.site);
+const googleAnalyticsId = "G-NXKLVFEFNN";
 ---
 
 <!doctype html>
@@ -37,6 +38,17 @@ const canonicalURL = new URL(canonicalPath, Astro.site);
     <meta name="twitter:description" content="Life is short. Spend it well." />
     <meta name="twitter:image" content={new URL("/images/hero.png", Astro.site)} />
     <title>{title}</title>
+    {!noindex && (
+      <>
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`}></script>
+        <script is:inline>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-NXKLVFEFNN');
+        </script>
+      </>
+    )}
   </head>
   <body>
     <slot />
