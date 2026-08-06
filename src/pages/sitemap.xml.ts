@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { categories, stories, storyPath } from "../data/stories";
 
-const site = "https://foodsexalcohol.com";
+const site = "https://www.foodsexalcohol.com";
 
 const escapeXml = (value: string) => value
   .replaceAll("&", "&amp;")

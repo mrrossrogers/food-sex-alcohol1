@@ -3,4 +3,4 @@ Allow: /
 Disallow: /editorial
 Disallow: /api/
 
-Sitemap: https://foodsexalcohol.com/sitemap.xml
+Sitemap: https://www.foodsexalcohol.com/sitemap.xml
