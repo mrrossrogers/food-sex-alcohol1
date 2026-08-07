@@ -92,6 +92,8 @@ package.json              Commands and dependencies
 vercel.json               Vercel framework detection
 ```
 
+Editorial director operating documents live in [`docs/editorial-directors`](docs/editorial-directors), including the shared FSA standard, Food/Sex/Alcohol director briefs, and the Buzz submission contract.
+
 ## Editing the publication
 
 - Story titles, summaries, emotional framing and verdicts live in `src/components/Home.tsx`.
