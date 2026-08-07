@@ -99,6 +99,8 @@ CREATE TABLE IF NOT EXISTS submissions (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE INDEX IF NOT EXISTS submissions_state_idx ON submissions (state, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS media_assets (
   id text PRIMARY KEY,
   story_id text REFERENCES stories(id) ON DELETE SET NULL,

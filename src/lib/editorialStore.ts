@@ -6,6 +6,8 @@ import {
   type IssueRecord,
   type ReviewPacket,
   type RightsRecord,
+  type SubmissionRecord,
+  type SubmissionStatus,
   type StoryRecord,
   type StoryState,
 } from "../data/editorial";
@@ -78,21 +80,32 @@ function mapPayloadEntity<T>(row: DatabaseRow): T {
   return { ...payloadFor<T>(row), id: String(row.id) } as T;
 }
 
+function mapSubmission(row: DatabaseRow): SubmissionRecord {
+  const payload = payloadFor<SubmissionRecord>(row);
+  return {
+    ...payload,
+    id: String(row.id),
+    status: String(row.state) as SubmissionStatus,
+    owner: String(row.owner),
+  } as SubmissionRecord;
+}
+
 export async function getEditorialSnapshot(): Promise<EditorialSnapshot> {
   const url = databaseUrl();
   if (!url) return cloneSeededEditorialSnapshot();
 
   try {
     const sql = neon(url);
-    const [issueRows, storyRows, claimRows, rightsRows, revisionRows] = await Promise.all([
+    const [issueRows, storyRows, claimRows, rightsRows, revisionRows, submissionRows] = await Promise.all([
       sql`SELECT id, issue_number, title, state, next_action, owner, payload FROM issues ORDER BY issue_number`,
-      sql`SELECT id, issue_id, title, slug, section, issue_relationship, state, next_action, owner, due_date, current_revision_id, payload FROM stories ORDER BY due_date, id`,
+      sql`SELECT id, issue_id, title, slug, section, issue_relationship, state, next_action, owner, due_date, current_revision_id, payload FROM stories WHERE state <> 'archived' ORDER BY due_date, id`,
       sql`SELECT id, payload FROM claims WHERE state <> 'withdrawn' ORDER BY id`,
       sql`SELECT id, payload FROM rights_records WHERE state <> 'withdrawn' ORDER BY id`,
       sql`SELECT id, payload FROM story_revisions WHERE is_current = true AND story_id = 'story-001' LIMIT 1`,
+      sql`SELECT id, state, next_action, owner, payload FROM submissions WHERE state <> 'archived' ORDER BY created_at DESC`,
     ]);
 
-    if (!issueRows.length || !storyRows.length) {
+    if (!issueRows.length) {
       const preview = cloneSeededEditorialSnapshot();
       preview.mode = "degraded";
       preview.storageNotice = "The database is connected but has not been seeded. Apply db/editorial-schema.sql, then initialize the workspace from the protected setup action.";
@@ -110,6 +123,7 @@ export async function getEditorialSnapshot(): Promise<EditorialSnapshot> {
       currentIssueId: issues.find((issue) => issue.status === "owner-review")?.id || issues[0].id,
       issues,
       stories,
+      submissions: submissionRows.map((row) => mapSubmission(row as DatabaseRow)),
       claims: claimRows.map((row) => mapPayloadEntity<ClaimRecord>(row as DatabaseRow)),
       rights: rightsRows.map((row) => mapPayloadEntity<RightsRecord>(row as DatabaseRow)),
       reviewPacket,
@@ -120,6 +134,107 @@ export async function getEditorialSnapshot(): Promise<EditorialSnapshot> {
     preview.storageNotice = `Database read failed; protected preview data is shown. ${error instanceof Error ? error.message : "Unknown storage error."}`;
     return preview;
   }
+}
+
+export type SubmissionInput = Pick<SubmissionRecord, "title" | "section" | "authorName" | "authorEmail" | "pitch" | "body" | "rightsAttested" | "disclosure">;
+
+const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || `submission-${Date.now()}`;
+
+export async function createSubmission(input: SubmissionInput, owner: string): Promise<SubmissionRecord> {
+  const url = databaseUrl();
+  if (!url) throw new Error("Durable editorial storage is not configured.");
+  const sql = neon(url);
+  const id = `submission-${crypto.randomUUID()}`;
+  const submittedAt = new Date().toISOString();
+  const record: SubmissionRecord = {
+    ...input,
+    id,
+    slug: slugify(input.title),
+    status: "received",
+    nextAction: "Complete rights, originality, and standards triage",
+    submittedAt,
+    owner,
+  };
+  await sql`INSERT INTO submissions (id, state, next_action, owner, payload)
+    VALUES (${id}, 'received', ${record.nextAction}, ${owner}, ${JSON.stringify(record)}::jsonb)`;
+  await sql`INSERT INTO audit_events (id, entity_type, entity_id, state, next_action, owner, payload)
+    VALUES (${`audit-${crypto.randomUUID()}`}, 'submission', ${id}, 'received', ${record.nextAction}, ${owner}, ${JSON.stringify({ action: "submission-received", occurredAt: submittedAt })}::jsonb)`;
+  return record;
+}
+
+export async function updateSubmission(id: string, status: SubmissionStatus, note: string, owner: string): Promise<SubmissionRecord> {
+  const url = databaseUrl();
+  if (!url) throw new Error("Durable editorial storage is not configured.");
+  const sql = neon(url);
+  const rows = await sql`SELECT id, state, next_action, owner, payload FROM submissions WHERE id = ${id} LIMIT 1`;
+  if (!rows.length) throw new Error("Submission not found.");
+  const current = mapSubmission(rows[0] as DatabaseRow);
+  const nextAction = status === "accepted"
+    ? "Convert to a reporting story and assign an owner"
+    : status === "needs-info"
+      ? "Request the missing rights, source, or disclosure details"
+      : status === "rejected"
+        ? "Record the reason and close the submission"
+        : "Review the submission record and choose the next gate";
+  const updated = { ...current, status, nextAction, owner, notes: note || current.notes };
+  await sql`UPDATE submissions SET state = ${status}, next_action = ${nextAction}, owner = ${owner}, payload = ${JSON.stringify(updated)}::jsonb, updated_at = now() WHERE id = ${id}`;
+  await sql`INSERT INTO audit_events (id, entity_type, entity_id, state, next_action, owner, payload)
+    VALUES (${`audit-${crypto.randomUUID()}`}, 'submission', ${id}, ${status}, ${nextAction}, ${owner}, ${JSON.stringify({ action: "submission-status-updated", note, occurredAt: new Date().toISOString() })}::jsonb)`;
+  return updated;
+}
+
+export async function convertSubmissionToStory(id: string, owner: string): Promise<{ submission: SubmissionRecord; story: StoryRecord }> {
+  const url = databaseUrl();
+  if (!url) throw new Error("Durable editorial storage is not configured.");
+  const sql = neon(url);
+  const rows = await sql`SELECT id, state, next_action, owner, payload FROM submissions WHERE id = ${id} LIMIT 1`;
+  if (!rows.length) throw new Error("Submission not found.");
+  const submission = mapSubmission(rows[0] as DatabaseRow);
+  if (!["accepted", "triage"].includes(submission.status)) throw new Error("Move the submission to accepted before converting it to a story.");
+  const issueRows = await sql`SELECT id FROM issues WHERE state <> 'archived' ORDER BY issue_number LIMIT 1`;
+  const issueId = issueRows.length ? String(issueRows[0].id) : undefined;
+  const storyId = `story-${crypto.randomUUID()}`;
+  const dueDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const story: StoryRecord = {
+    id: storyId,
+    title: submission.title,
+    slug: submission.slug,
+    section: submission.section,
+    emotionalOutcome: "To be defined in triage",
+    relationship: issueId ? "issue-bound" : "inter-issue",
+    issueId,
+    role: "Feature",
+    owner,
+    state: "reporting",
+    nextAction: "Research and verify the submission's claims and rights",
+    dueDate,
+    rightsStatus: submission.rightsAttested ? "in-review" : "blocked",
+    whyTime: submission.pitch,
+    originalityPromise: "Confirm originality, source boundaries, and disclosure before drafting.",
+    progress: 8,
+  };
+  await sql`INSERT INTO stories (id, issue_id, title, slug, section, issue_relationship, state, next_action, owner, due_date, payload)
+    VALUES (${storyId}, ${issueId || null}, ${story.title}, ${story.slug}, ${story.section}, ${story.relationship}, ${story.state}, ${story.nextAction}, ${owner}, ${story.dueDate}, ${JSON.stringify(story)}::jsonb)`;
+  const updatedSubmission = { ...submission, status: "converted" as const, storyId, nextAction: "Follow the linked story through reporting and standards gates", owner };
+  await sql`UPDATE submissions SET state = 'converted', next_action = ${updatedSubmission.nextAction}, owner = ${owner}, payload = ${JSON.stringify(updatedSubmission)}::jsonb, story_id = ${storyId}, updated_at = now() WHERE id = ${id}`;
+  await sql`INSERT INTO audit_events (id, entity_type, entity_id, state, next_action, owner, payload)
+    VALUES (${`audit-${crypto.randomUUID()}`}, 'submission', ${id}, 'converted', ${updatedSubmission.nextAction}, ${owner}, ${JSON.stringify({ action: "submission-converted-to-story", storyId, occurredAt: new Date().toISOString() })}::jsonb)`;
+  return { submission: updatedSubmission, story };
+}
+
+export async function archiveSeededExamples(owner: string): Promise<void> {
+  const url = databaseUrl();
+  if (!url) throw new Error("Durable editorial storage is not configured.");
+  const sql = neon(url);
+  const snapshot = cloneSeededEditorialSnapshot();
+  for (const story of snapshot.stories) {
+    await sql`UPDATE stories SET state = 'archived', next_action = 'Archived demo record', updated_at = now() WHERE id = ${story.id}`;
+    await sql`UPDATE claims SET state = 'archived', updated_at = now() WHERE story_id = ${story.id}`;
+    await sql`UPDATE rights_records SET state = 'archived', updated_at = now() WHERE story_id = ${story.id}`;
+    await sql`UPDATE story_revisions SET is_current = false, state = 'archived' WHERE story_id = ${story.id}`;
+  }
+  await sql`INSERT INTO audit_events (id, entity_type, entity_id, state, next_action, owner, payload)
+    VALUES (${`audit-${crypto.randomUUID()}`}, 'workspace', 'fsa-editorial', 'archived', 'Begin with a real submission', ${owner}, ${JSON.stringify({ action: "archive-seeded-examples", count: snapshot.stories.length, occurredAt: new Date().toISOString() })}::jsonb)`;
 }
 
 export type StoryDecision = {

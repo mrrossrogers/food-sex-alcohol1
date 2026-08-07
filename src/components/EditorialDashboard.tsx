@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type {
   EditorialSnapshot,
   EditorialView,
+  SubmissionRecord,
   StoryRecord,
   StoryState,
 } from "../data/editorial";
@@ -14,6 +15,7 @@ type Props = {
 
 const navigation: Array<{ view: EditorialView; label: string; short: string }> = [
   { view: "overview", label: "Editorial home", short: "EH" },
+  { view: "submissions", label: "Submissions", short: "IN" },
   { view: "issues", label: "Issue builder", short: "IB" },
   { view: "pipeline", label: "Story pipeline", short: "SP" },
   { view: "standards", label: "Rights & standards", short: "RS" },
@@ -60,9 +62,14 @@ function Progress({ value, label }: { value: number; label: string }) {
   );
 }
 
+function EmptyWorkspace({ title, detail, action, onAction }: { title: string; detail: string; action: string; onAction: () => void }) {
+  return <section className="ed-empty-workspace ed-panel"><p className="ed-kicker">Workspace waiting</p><h1>{title}</h1><p>{detail}</p><button className="ed-button ed-button-dark" onClick={onAction}>{action} <span>→</span></button></section>;
+}
+
 export default function EditorialDashboard({ initialSnapshot, ownerEmail, developmentAccess }: Props) {
   const [view, setView] = useState<EditorialView>("overview");
   const [stories, setStories] = useState(initialSnapshot.stories);
+  const [submissions, setSubmissions] = useState(initialSnapshot.submissions);
   const [selectedStoryId, setSelectedStoryId] = useState(initialSnapshot.reviewPacket.storyId);
   const [pipelineFilter, setPipelineFilter] = useState("active");
   const [sectionFilter, setSectionFilter] = useState("All");
@@ -70,10 +77,11 @@ export default function EditorialDashboard({ initialSnapshot, ownerEmail, develo
   const [notice, setNotice] = useState("");
   const [reviewNote, setReviewNote] = useState("");
   const [working, setWorking] = useState(false);
+  const [submissionForm, setSubmissionForm] = useState({ title: "", section: "Food", authorName: "", authorEmail: "", pitch: "", body: "", rightsAttested: false, disclosure: "" });
 
   const currentIssue = initialSnapshot.issues.find((issue) => issue.id === initialSnapshot.currentIssueId) || initialSnapshot.issues[0];
   const selectedStory = stories.find((story) => story.id === selectedStoryId) || stories[0];
-  const reviewStory = stories.find((story) => story.id === initialSnapshot.reviewPacket.storyId) || stories[0];
+  const reviewStory = stories.find((story) => story.id === initialSnapshot.reviewPacket.storyId) || stories.find((story) => story.state === "owner-review") || stories[0];
   const blockers = stories.filter((story) => ["rights-blocked", "sensitivity-review", "correction-needed"].includes(story.state));
   const ownerActions = stories.filter((story) => story.state === "owner-review" || story.state === "needs-revision");
   const interIssueDue = stories.filter((story) => story.relationship === "inter-issue");
@@ -99,7 +107,7 @@ export default function EditorialDashboard({ initialSnapshot, ownerEmail, develo
   };
 
   const makeDecision = async (state: Extract<StoryState, "approved" | "needs-revision" | "parked">) => {
-    if (!reviewStory.currentRevisionId) return;
+    if (!reviewStory?.currentRevisionId) return;
     setWorking(true);
     setNotice("");
     const nextAction = state === "approved"
@@ -132,6 +140,92 @@ export default function EditorialDashboard({ initialSnapshot, ownerEmail, develo
       setWorking(false);
     }
   };
+
+  const submitArticle = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setWorking(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/editorial/submissions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(submissionForm) });
+      const result = await response.json() as { submission?: SubmissionRecord; error?: string };
+      if (!response.ok || !result.submission) throw new Error(result.error || "The submission could not be saved.");
+      setSubmissions((current) => [result.submission!, ...current]);
+      setSubmissionForm({ title: "", section: "Food", authorName: "", authorEmail: "", pitch: "", body: "", rightsAttested: false, disclosure: "" });
+      setNotice("Submission received. It is ready for triage.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The submission could not be saved.");
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const updateSubmissionStatus = async (submission: SubmissionRecord, status: "triage" | "needs-info" | "accepted" | "rejected") => {
+    setWorking(true);
+    try {
+      const response = await fetch(`/api/editorial/submissions/${submission.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
+      const result = await response.json() as { submission?: SubmissionRecord; error?: string };
+      if (!response.ok || !result.submission) throw new Error(result.error || "The submission could not be updated.");
+      setSubmissions((current) => current.map((item) => item.id === submission.id ? result.submission! : item));
+      setNotice(`Submission moved to ${stateLabel(status)}.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The submission could not be updated.");
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const convertSubmission = async (submission: SubmissionRecord) => {
+    setWorking(true);
+    try {
+      const response = await fetch(`/api/editorial/submissions/${submission.id}/convert`, { method: "POST" });
+      const result = await response.json() as { submission?: SubmissionRecord; story?: StoryRecord; error?: string };
+      if (!response.ok || !result.submission || !result.story) throw new Error(result.error || "The submission could not be converted.");
+      setSubmissions((current) => current.map((item) => item.id === submission.id ? result.submission! : item));
+      setStories((current) => [result.story!, ...current]);
+      setSelectedStoryId(result.story.id);
+      setNotice("Submission converted to a reporting story. It is now in the pipeline.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The submission could not be converted.");
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const archiveExamples = async () => {
+    if (!window.confirm("Archive the seeded demo stories, claims, rights, and revisions? They will remain auditable but disappear from the active workspace.")) return;
+    setWorking(true);
+    try {
+      const response = await fetch("/api/editorial/archive-examples", { method: "POST" });
+      const result = await response.json() as { ok?: boolean; error?: string };
+      if (!response.ok || !result.ok) throw new Error(result.error || "The demo records could not be archived.");
+      setNotice("Seeded examples archived. New submissions are now the active editorial queue.");
+      window.location.reload();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The demo records could not be archived.");
+      setWorking(false);
+    }
+  };
+
+  const renderSubmissions = () => (
+    <>
+      <header className="ed-page-heading"><div><p className="ed-kicker">Intake → triage → story</p><h1>Submissions.</h1></div><p>Every article enters privately,<br/>with rights and disclosure attached.</p></header>
+      <section className="ed-submission-grid">
+        <form className="ed-panel ed-submission-form" onSubmit={submitArticle}>
+          <div className="ed-panel-heading"><div><p className="ed-kicker">New intake</p><h2>Receive an article.</h2></div><span>Private</span></div>
+          <label><span>Working title</span><input required value={submissionForm.title} onChange={(event) => setSubmissionForm({ ...submissionForm, title: event.target.value })} placeholder="What is the reader meant to feel or do?" /></label>
+          <label><span>Section</span><select value={submissionForm.section} onChange={(event) => setSubmissionForm({ ...submissionForm, section: event.target.value })}><option>Food</option><option>Sex</option><option>Alcohol</option></select></label>
+          <div className="ed-form-two"><label><span>Author name</span><input required value={submissionForm.authorName} onChange={(event) => setSubmissionForm({ ...submissionForm, authorName: event.target.value })} /></label><label><span>Author email</span><input required type="email" value={submissionForm.authorEmail} onChange={(event) => setSubmissionForm({ ...submissionForm, authorEmail: event.target.value })} /></label></div>
+          <label><span>Pitch / reader promise</span><textarea required rows={3} value={submissionForm.pitch} onChange={(event) => setSubmissionForm({ ...submissionForm, pitch: event.target.value })} placeholder="Why should FSA spend editorial attention here?" /></label>
+          <label><span>Article body or draft</span><textarea required rows={8} value={submissionForm.body} onChange={(event) => setSubmissionForm({ ...submissionForm, body: event.target.value })} placeholder="Paste the draft, reported notes, or a clear submission outline." /></label>
+          <label><span>Disclosure / conflicts</span><input value={submissionForm.disclosure} onChange={(event) => setSubmissionForm({ ...submissionForm, disclosure: event.target.value })} placeholder="Hosted access, gifts, sponsorship, affiliate links, or none" /></label>
+          <label className="ed-check-field"><input type="checkbox" checked={submissionForm.rightsAttested} onChange={(event) => setSubmissionForm({ ...submissionForm, rightsAttested: event.target.checked })} /><span>I attest that I own or can document the rights to this submission.</span></label>
+          <button className="ed-button ed-button-dark" disabled={working} type="submit">Receive submission <span>→</span></button>
+        </form>
+        <aside className="ed-panel ed-intake-rules"><p className="ed-kicker">The first gate</p><h2>What happens next.</h2><ol><li><strong>Received</strong><span>Private intake record and audit event.</span></li><li><strong>Triage</strong><span>Rights, originality, sensitivity, and fit.</span></li><li><strong>Accepted</strong><span>Owner chooses whether to commission reporting.</span></li><li><strong>Converted</strong><span>One linked story record enters the pipeline.</span></li></ol><button className="ed-button ed-button-outline" disabled={working || !initialSnapshot.stories.length} onClick={archiveExamples}>Archive seeded examples</button><small>Examples are archived, never deleted, and remain in the audit trail.</small></aside>
+      </section>
+      <section className="ed-panel ed-submission-list"><div className="ed-panel-heading"><div><p className="ed-kicker">Inbox</p><h2>Submission queue.</h2></div><span>{submissions.length} records</span></div>{submissions.length ? submissions.map((submission) => <article key={submission.id}><div><span className={`ed-section-dot ed-section-${submission.section.toLowerCase()}`} /><div><small>{submission.section} · {submission.authorName} · {shortDate(submission.submittedAt)}</small><h3>{submission.title}</h3><p>{submission.pitch}</p></div></div><div className="ed-submission-actions"><StatusPill value={submission.status} />{submission.status === "received" && <button disabled={working} onClick={() => updateSubmissionStatus(submission, "triage")}>Start triage</button>}{submission.status === "triage" && <><button disabled={working} onClick={() => updateSubmissionStatus(submission, "needs-info")}>Request info</button><button disabled={working} onClick={() => updateSubmissionStatus(submission, "accepted")}>Accept</button></>}{submission.status === "accepted" && <button disabled={working} onClick={() => convertSubmission(submission)}>Convert to story</button>}</div></article>) : <div className="ed-empty">No submissions yet. Use the intake form to start the real queue.</div>}</section>
+    </>
+  );
 
   const copyText = async (text: string, message: string) => {
     try {
@@ -279,8 +373,8 @@ export default function EditorialDashboard({ initialSnapshot, ownerEmail, develo
       <section className="ed-pipeline-layout">
         <div className="ed-story-table">
           <div className="ed-story-table-head"><span>Story</span><span>Relationship</span><span>State / next action</span><span>Due</span></div>
-          {filteredStories.map((story) => (
-            <button className={selectedStory.id === story.id ? "selected" : ""} key={story.id} onClick={() => setSelectedStoryId(story.id)}>
+            {filteredStories.map((story) => (
+              <button className={selectedStory?.id === story.id ? "selected" : ""} key={story.id} onClick={() => setSelectedStoryId(story.id)}>
               <span className="ed-story-main"><i className={`ed-section-dot ed-section-${story.section.toLowerCase()}`} /><span><small>{story.section} · {story.role}</small><strong>{story.title}</strong><em>{story.owner}</em></span></span>
               <span className="ed-relationship"><strong>{stateLabel(story.relationship)}</strong><small>{story.issueId ? `Issue 01 · Slot ${String(story.slot).padStart(2, "0")}` : "This month"}</small></span>
               <span className="ed-story-state"><StatusPill value={story.state} /><small>{story.nextAction}</small></span>
@@ -289,7 +383,7 @@ export default function EditorialDashboard({ initialSnapshot, ownerEmail, develo
           ))}
           {!filteredStories.length && <div className="ed-empty">No stories match these filters.</div>}
         </div>
-        <aside className="ed-story-inspector ed-panel">
+        {selectedStory ? <aside className="ed-story-inspector ed-panel">
           <div className="ed-inspector-top"><p className="ed-kicker">Story record</p><StatusPill value={selectedStory.state} /></div>
           <span className={`ed-section-label ed-section-label-${selectedStory.section.toLowerCase()}`}>{selectedStory.section} · {selectedStory.emotionalOutcome}</span>
           <h2>{selectedStory.title}</h2>
@@ -298,7 +392,7 @@ export default function EditorialDashboard({ initialSnapshot, ownerEmail, develo
           <dl><div><dt>Relationship</dt><dd>{stateLabel(selectedStory.relationship)}</dd></div><div><dt>Format</dt><dd>{selectedStory.role}</dd></div><div><dt>Rights</dt><dd><StatusPill value={selectedStory.rightsStatus} /></dd></div><div><dt>Owner</dt><dd>{selectedStory.owner}</dd></div><div><dt>Permanent slug</dt><dd>/{selectedStory.section.toLowerCase()}/{selectedStory.slug}/</dd></div></dl>
           <div className="ed-originality"><span>Originality promise</span><p>{selectedStory.originalityPromise}</p></div>
           <button className="ed-button ed-button-dark" onClick={() => navigate(selectedStory.state === "owner-review" ? "review" : "standards")}>{selectedStory.state === "owner-review" ? "Open review packet" : "Open evidence"} <span>→</span></button>
-        </aside>
+        </aside> : <aside className="ed-story-inspector ed-panel"><p className="ed-kicker">Story record</p><h2>No active stories yet.</h2><p>Receive a submission, complete triage, and convert it to create the first live story record.</p><button className="ed-button ed-button-dark" onClick={() => navigate("submissions")}>Open submissions <span>→</span></button></aside>}
       </section>
     </>
   );
@@ -322,6 +416,7 @@ export default function EditorialDashboard({ initialSnapshot, ownerEmail, develo
   );
 
   const renderReview = () => {
+    if (!reviewStory) return <EmptyWorkspace title="No stories are ready for owner review." detail="Accept a submission and convert it into a story before opening the review packet." action="Open submissions" onAction={() => navigate("submissions")} />;
     const packet = initialSnapshot.reviewPacket;
     return (
       <>
@@ -351,6 +446,7 @@ export default function EditorialDashboard({ initialSnapshot, ownerEmail, develo
   };
 
   const renderPublish = () => {
+    if (!reviewStory) return <EmptyWorkspace title="No story is ready for handoff." detail="The Astro handoff appears after a story has been accepted and reviewed." action="Open submissions" onAction={() => navigate("submissions")} />;
     const approved = reviewStory.state === "approved";
     const handoff = `FSA ASTRO PREVIEW HANDOFF\nStory: ${reviewStory.title}\nRevision: ${initialSnapshot.reviewPacket.revisionId}\nFingerprint: ${initialSnapshot.reviewPacket.fingerprint}\nRoute: ${reviewStory.route}\nTarget: src/content/stories/${reviewStory.slug}.mdx\nProduction: owner-gated`;
     return (
@@ -367,6 +463,7 @@ export default function EditorialDashboard({ initialSnapshot, ownerEmail, develo
   };
 
   const renderDistribution = () => {
+    if (!reviewStory) return <EmptyWorkspace title="No story is ready for distribution." detail="Distribution packages are created from an approved story revision." action="Open submissions" onAction={() => navigate("submissions")} />;
     const packageText = `Subject: The table where time disappears\nPreview: Six dinners chosen for the quality of the shared hour.\nURL: ${reviewStory.route}\nInstagram: The reservation is not the point. The hour is. Six tables worth giving an evening to.\nUTM: utm_source=newsletter&utm_medium=email&utm_campaign=founding_edition`;
     return (
       <>
@@ -394,6 +491,7 @@ export default function EditorialDashboard({ initialSnapshot, ownerEmail, develo
 
   const viewContent: Record<EditorialView, () => React.ReactNode> = {
     overview: renderOverview,
+    submissions: renderSubmissions,
     issues: renderIssues,
     pipeline: renderPipeline,
     standards: renderStandards,
