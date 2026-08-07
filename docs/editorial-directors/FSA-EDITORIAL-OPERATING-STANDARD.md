@@ -45,6 +45,14 @@ Each category director is responsible for:
 
 Short-form work is a signal, not a substitute for the edition. It should test a question, mood, headline, recommendation, or reader need without consuming the long-form pipeline.
 
+## Candidate pipeline before development
+
+Each director maintains a visible bank of at least 20 original candidate titles with two or three sentences describing the reader question, emotional promise, and reporting opportunity. A candidate is not a commission. Before long-form development begins, the owner selects the idea, confirms the edition slot, and records the originality promise. Directors must compare new candidates against published FSA stories, active candidates, and recent short-form tests so the pipeline does not quietly duplicate itself.
+
+## Performance and reuse
+
+Directors review every published story at 48 hours, 14 days, and edition close. They separate observed performance from interpretation and record engaged time, completion, saves/shares when available, newsletter or related-story continuation, search entry, and meaningful reader feedback. A strong result may justify a short-form companion, follow-up, newsletter angle, or future edition treatment, but performance never replaces editorial judgment and never automatically turns one successful idea into repetitive coverage.
+
 ## Pipeline stages
 
 1. **Observe** — identify a meaningful reader moment, tension, question, or opportunity.
