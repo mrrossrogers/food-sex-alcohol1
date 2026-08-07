@@ -25,6 +25,10 @@ FSA_SESSION_SECRET
 
 For durable editorial records, provision Neon Postgres through the Vercel Marketplace, set `DATABASE_URL`, and apply [`db/editorial-schema.sql`](db/editorial-schema.sql). Until that database is connected, dashboard decisions are explicitly labeled as session-only preview changes.
 
+### Submission workflow
+
+Open **Editorial control room → Submissions** to receive an article or pitch. Each entry is stored privately with the author contact, pitch, draft body, disclosure, and rights attestation. The owner can move it through `received → triage → needs-info/accepted/rejected`; accepted submissions can be converted into a new story record for reporting. The **Archive seeded examples** action hides the demo records without deleting their audit history, leaving a clean queue for real work.
+
 The public repository contains only approved publishing fields. Contributor contact information, consent evidence, private boundaries, internal notes, and unpublished drafts belong in the private database.
 
 ## Run locally

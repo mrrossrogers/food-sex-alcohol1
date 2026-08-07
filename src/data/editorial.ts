@@ -1,5 +1,6 @@
 export const editorialViews = [
   "overview",
+  "submissions",
   "issues",
   "pipeline",
   "standards",
@@ -32,6 +33,8 @@ export type StoryState =
   | "sensitivity-review"
   | "correction-needed"
   | "withdrawn";
+
+export type SubmissionStatus = "received" | "triage" | "needs-info" | "accepted" | "rejected" | "converted" | "archived";
 
 export type RightsStatus = "clear" | "in-review" | "blocked" | "not-required";
 export type IssueStatus = "concept" | "commissioning" | "in-production" | "owner-review" | "locked" | "published" | "archived";
@@ -114,12 +117,32 @@ export type ReviewPacket = {
   launchAssets: string;
 };
 
+export type SubmissionRecord = {
+  id: string;
+  title: string;
+  slug: string;
+  section: EditorialSection;
+  authorName: string;
+  authorEmail: string;
+  pitch: string;
+  body: string;
+  rightsAttested: boolean;
+  disclosure: string;
+  status: SubmissionStatus;
+  nextAction: string;
+  submittedAt: string;
+  owner: string;
+  storyId?: string;
+  notes?: string;
+};
+
 export type EditorialSnapshot = {
   mode: "database" | "preview" | "degraded";
   storageNotice?: string;
   currentIssueId: string;
   issues: IssueRecord[];
   stories: StoryRecord[];
+  submissions: SubmissionRecord[];
   claims: ClaimRecord[];
   rights: RightsRecord[];
   reviewPacket: ReviewPacket;
@@ -373,6 +396,7 @@ export const seededEditorialSnapshot: EditorialSnapshot = {
       progress: 18,
     },
   ],
+  submissions: [],
   claims: [
     {
       id: "claim-001",
