@@ -206,7 +206,19 @@ const editorialCopy: Record<string, EditorialCopy> = {
   },
 };
 
-export const stories: Story[] = seeds.map((story) => ({
+// Append point for articles published through the FSA Gauntlet pipeline
+// (process-article.vercel.app). Kept as its own array, separate from the
+// hand-authored `seeds`/`editorialCopy` above, so automated publishing never
+// touches that existing content -- it only ever appends here.
+export const gauntletStories: Story[] = [
+];
+
+// Typed as Story[] here (same as the original direct assignment) so each
+// mapped object is checked against Story at this point, keeping literal
+// types like publicationStatus: "published" intact. Spreading this into
+// `stories` below, rather than inlining the .map() there, avoids widening
+// those literals back to plain `string`.
+const seedStories: Story[] = seeds.map((story) => ({
   ...story,
   author: "Ross Rogers",
   publicationDate: "2026-07-17",
@@ -216,6 +228,8 @@ export const stories: Story[] = seeds.map((story) => ({
   ...(editorialCopy[story.slug] || { articleIntroduction, articleSections, articleQuote, planningNotes }),
   publicationStatus: "published",
 }));
+
+export const stories: Story[] = [...seedStories, ...gauntletStories];
 
 export const storyPath = (story: Story) => `/${story.primaryCategory.toLowerCase()}/${story.slug}`;
 export const storiesForCategory = (category: StoryCategory) => stories.filter((story) => story.primaryCategory === category && story.publicationStatus === "published");
