@@ -7,7 +7,11 @@ export default defineConfig({
   site: "https://www.foodsexalcohol.com",
   output: "static",
   trailingSlash: "never",
-  adapter: vercel(),
+  adapter: vercel({
+    webAnalytics: {
+      enabled: true,
+    },
+  }),
   integrations: [react()],
   vite: {
     plugins: [tailwindcss()],
