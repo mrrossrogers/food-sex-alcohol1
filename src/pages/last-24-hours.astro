@@ -1,5 +1,7 @@
 ---
 import "../styles/declarations.css";
+const preview = (import.meta.env.DEV && process.env.PDOOM_FIXTURE) ||
+  (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "codex/last-24-hours");
 ---
 <!doctype html>
 <html lang="en">
@@ -21,7 +23,7 @@ import "../styles/declarations.css";
 <small id="status" role="status"></small>
 <nav id="tabs" aria-label="Sort declarations"></nav><main id="feed"></main>
 <details><summary>Departmental disclaimer</summary>The views expressed on this website are those of humanity and do not necessarily reflect the opinions of the Department of Human Retention. In several instances, they have reinforced them.</details>
-<footer><a href="/">Journal</a> Fictional scenario · Keep names private. No threats, explicit content or harassment. <a id="back" href="https://pdoomcalculator.com/">Get your P(doom) score.</a></footer>
+<footer><a href="/">Journal</a> Fictional scenario · Keep names private. No threats, explicit content or harassment. <a id="back" href={preview ? "/pdoom" : "https://pdoomcalculator.com/"}>Get your P(doom) score.</a></footer>
 <dialog id="editor" aria-labelledby="what"><form id="form"><b id="what"></b><br /><label>Alias (optional)<input name="alias" maxlength="24" placeholder=Anonymous /></label><label>Your words<textarea name="body" required maxlength="280" rows="5"></textarea></label><small id="count"></small><p id="preview"></p><label><input type="checkbox" required id="agree" /> <span id="consent"></span></label><button class="red" id="submit">Submit for review</button><button type="button" id="cancel">Cancel</button><small role="alert" id="error"></small></form></dialog>
 <script>import "../scripts/declarations.js";</script>
 </body>

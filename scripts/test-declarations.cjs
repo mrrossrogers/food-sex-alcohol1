@@ -58,6 +58,27 @@ async function test() {
       assert.equal((await post({ ...input, ...invalid })).status, 400);
     for (const width of [320, 375, 430, 1440]) {
       await page.setViewportSize({ width, height: 812 });
+      if (process.env.PDOOM_FIXTURE) {
+        const audit = origin + "/pdoom";
+        const response = await page.goto(audit);
+        assert.equal(response.status(), 200);
+        assert.match(response.headers()["x-robots-tag"], /noindex/);
+        await page.click("#box button");
+        for (const choice of [1, 2, 1]) {
+          await page.locator("#box button").nth(choice).click();
+        }
+        await page.waitForSelector('#save[href^="data:image/png"]');
+        assert.match(await page.innerText("#box"), /72\.3%/);
+        await page.fill("#alias", "Private test");
+        assert.equal(await page.locator("#bridge").getAttribute("href"), url + "?src=pdoom");
+        await page.click("#bridge");
+        await page.waitForSelector("dialog[open]");
+        assert.equal(await page.inputValue("[name=alias]"), "");
+        assert.equal(await page.evaluate(() => document.referrer), "");
+        await page.click("#cancel");
+        await page.click("#back");
+        await page.waitForURL(audit);
+      }
       await page.goto(url);
       await page.waitForSelector("article");
       assert.equal(await page.locator("article").count(), 4);
