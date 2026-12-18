@@ -121,7 +121,11 @@ $("form").onsubmit = async (e) => {
     $("status").textContent =
       "Received for review. Your submission is not public yet.";
   } catch (err) {
-    $("error").textContent = err.message;
+    $("error").textContent =
+      "Your declaration was not saved. Please try again." +
+      (err.message.startsWith("Check your") || err.message.includes("paused")
+        ? " " + err.message
+        : "");
   } finally {
     $("submit").disabled = false;
   }

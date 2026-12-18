@@ -11,14 +11,17 @@ import "../styles/declarations.css";
 <title>Food Sex Alcohol | Office of Final Declarations</title>
 </head>
 <body>
-<header><strong>DHR</strong><span>Administered by the Department of Human Retention<br />OFFICE OF FINAL DECLARATIONS · SATIRE</span></header>
-<h1>FOOD<em>.</em> SEX<em>.</em> ALCOHOL<em>.</em></h1><h2>Humanity’s final comment section.</h2>
+<header>Administered by the Department of Human Retention<span>Office of Final Declarations · Satire</span></header>
+<div class="mast">
+  <h1><img src="/declarations/fsa.png" width="2000" height="588" alt="FOOD. SEX. ALCOHOL." /></h1>
+  <h2>Humanity’s final comment section<span>.</span></h2>
+</div>
 <aside><small id="mode"></small><h3>What would you do with your last 24 hours on Earth?</h3>
 <button disabled class="red" id="start">Make your final declaration</button></aside>
 <small id="status" role="status"></small>
 <nav id="tabs" aria-label="Sort declarations"></nav><main id="feed"></main>
 <details><summary>Departmental disclaimer</summary>The views expressed on this website are those of humanity and do not necessarily reflect the opinions of the Department of Human Retention. In several instances, they have reinforced them.</details>
-<footer><a href="/">Journal</a> Fictional scenario · Keep names private. No threats, explicit content or harassment. <a id="back" href="https://pdoomcalculator.com/">Get your P(doom) score</a></footer>
+<footer><a href="/">Journal</a> Fictional scenario · Keep names private. No threats, explicit content or harassment. <a id="back" href="https://pdoomcalculator.com/">Get your P(doom) score.</a></footer>
 <dialog id="editor" aria-labelledby="what"><form id="form"><b id="what"></b><br /><label>Alias (optional)<input name="alias" maxlength="24" placeholder=Anonymous /></label><label>Your words<textarea name="body" required maxlength="280" rows="5"></textarea></label><small id="count"></small><p id="preview"></p><label><input type="checkbox" required id="agree" /> <span id="consent"></span></label><button class="red" id="submit">Submit for review</button><button type="button" id="cancel">Cancel</button><small role="alert" id="error"></small></form></dialog>
 <script>import "../scripts/declarations.js";</script>
 </body>
