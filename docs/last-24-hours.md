@@ -23,6 +23,10 @@ Use the queue ID. Clear dismisses a report. Hide removes the declaration from th
 
 Run npm run build and, with Playwright resolvable and Chrome installed, node scripts/test-declarations.cjs. The test creates and removes a temporary SQLite database and starts its own loopback Astro server. The expected HTTP 400 exercises reserved alias handling.
 
-Hosted builds always show labeled examples and a screen-only composer. They reject submissions. No live database, moderation service, email or tracking was connected. The noindex directive does not restrict access. Verify the hosting account, enable preview protection and test on real phones before inviting testers. To accept submissions outside development, provision a separate durable store, staff moderation, define removal and retention procedures and add abuse controls. Do not reuse editorial data or the journal mailing list.
+## Hosted preview
 
-To roll back the route, revert the integration commit or restore the prior deployment. No journal data migration is involved.
+Only Vercel Preview on codex/last-24-hours can accept hosted submissions. All other hosted builds remain read-only. Require Vercel deployment protection before connecting the database. Scope DECLARATIONS_DATABASE_URL (pooled Neon connection to declarations in fsa-declarations-preview) and DECLARATIONS_REVIEW_KEY (at least 32 random characters, held only by reviewers) to that preview branch. Redeploy after setting them. Never use the journal DATABASE_URL. The initial migration db/declarations.sql is already applied on the dedicated preview database.
+
+Open /last-24-hours/review and enter the reviewer key. The key stays in page memory until Lock or navigation. Reports sort first. Approve only content appropriate for the invited preview group. Hide removes a post from the feed. Reject keeps a declined entry out of the feed. Both retain the stored record. Each moderation decision records the action and time without copying the text. The shared key does not identify individual reviewers. Refresh after another reviewer acts.
+
+Pause submissions to stop intake while keeping reports open. The board also pauses intake at 100 pending posts. To disconnect, remove the branch variables, redeploy and retire any older enabled previews. Preview consent does not cover publishing to production. Restrict access to invited testers and clear their data after the pilot under the agreed retention policy. No email, analytics or journal records are involved.

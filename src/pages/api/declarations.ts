@@ -1,20 +1,19 @@
+import { preview, previewConfigured, json } from "../../lib/declarationPreview";
 import type { APIRoute } from "astro";
 import { randomUUID } from "node:crypto";
 import { isAbsolute } from "node:path";
 
 export const prerender = false;
 
-function json(value: unknown, status = 200) {
-  return Response.json(value, {
-    status,
-    headers: {
-      "Cache-Control": "private, no-store",
-      "X-Robots-Tag": "noindex, nofollow",
-    },
-  });
-}
-
-export const ALL: APIRoute = async ({ request, cookies, url }) => {
+export const ALL: APIRoute = async (context) => {
+  if (previewConfigured()) {
+    try {
+      return await preview(context);
+    } catch {
+      return json("Board unavailable. Please retry.", 503);
+    }
+  }
+  const { request, url, cookies } = context;
   const file = process.env.FSA_PREVIEW_DB;
   if (
     !import.meta.env.DEV ||

@@ -69,14 +69,20 @@ async function load() {
   open = result.open;
   rows = result.posts;
   $("mode").textContent = open
-    ? "LOCAL TEST · MODERATED"
-    : "PREVIEW · EXAMPLES ONLY";
+    ? result.hosted
+      ? "PRIVATE PREVIEW · MODERATED"
+      : "LOCAL TEST · MODERATED"
+    : result.hosted
+      ? "SUBMISSIONS PAUSED"
+      : "PREVIEW · EXAMPLES ONLY";
   $("start").disabled = false;
   $("start").textContent = open
     ? "Make your final declaration"
     : "Preview your declaration";
   $("consent").textContent = open
-    ? "Allow this text and alias to appear on the local test board after review. Use fictional details only."
+    ? result.hosted
+      ? "Allow this text and alias to be shown to preview participants after review. No private details. No permission for public launch."
+      : "Allow this text and alias to appear on the local test board after review. Use fictional details only."
     : "This draft stays on screen only. Submissions are closed.";
   $("agree").required = open;
   $("agree").hidden = !open;

@@ -1,0 +1,79 @@
+---
+import "../../styles/declarations.css";
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex,nofollow,noarchive" />
+<meta name="referrer" content="no-referrer" />
+<title>Declaration review</title>
+</head>
+<body>
+<header>DEPARTMENT OF HUMAN RETENTION · PREVIEW</header>
+<h1>Declaration review</h1>
+<p>Reports appear first, followed by pending submissions. Keep private details off the board. Avoid jokes on distress or grief.</p>
+<form id="login"><label>Reviewer key<input type="password" id="key" required autocomplete="off" /></label>
+<button class="red">Open queue</button></form>
+<nav id="controls"></nav>
+<p id="status" role="status"></p>
+<main id="queue"></main>
+<script>
+const byId=(id:string)=>document.getElementById(id)!;
+let key="";
+const queue=byId("queue"),controls=byId("controls"),status=byId("status");
+function button(parent:HTMLElement,label:string,action:()=>void){
+ const b=document.createElement("button");
+ b.textContent=label;b.onclick=action;parent.append(b)
+}
+async function call(data?:object){
+ const res=await fetch("/api/declarations",{method:data?"POST":"GET",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:data?JSON.stringify(data):undefined,cache:"no-store"})
+ const result=await res.json()
+ if(!res.ok)throw Error(result)
+ return result
+}
+async function refresh(change?:object){
+ try{
+ status.textContent="Loading…"
+ if(change)await call(change)
+ const result=await call()
+ if(typeof result.accepting!=="boolean")throw Error("Review is unavailable on this deployment.")
+ byId("login").hidden=true
+ controls.replaceChildren();queue.replaceChildren()
+ button(controls,"Refresh",()=>refresh())
+ button(controls,result.accepting?"Pause submissions":"Resume submissions",()=>refresh({action:result.accepting?"pause":"resume"}))
+ button(controls,"Lock",()=>location.reload())
+ status.textContent=result.posts.length?"Review each entry before approval.":"No active declarations."
+ for(const post of result.posts){
+ const article=document.createElement("article")
+ const title=document.createElement("strong")
+ title.textContent=[post.reported?"REPORTED":"",post.state.toUpperCase(),post.alias||"Anonymous",new Date(post.consent_at).toLocaleString()].filter(Boolean).join(" · ")
+ const body=document.createElement("p")
+ body.textContent=post.body
+ article.append(title,body)
+ const act=(action:string,body="")=>refresh({action,id:post.id,version:post.version,body})
+ if(post.state==="pending"){
+ button(article,"Approve",()=>act("approve"))
+ button(article,"Reject",()=>act("reject"))
+ }else{
+ button(article,"Hide",()=>act("hide"))
+ if(post.reported)button(article,"Dismiss report",()=>act("clear"))
+ const reply=document.createElement("textarea")
+ reply.setAttribute("aria-label","Official response");reply.maxLength=280;reply.value=post.dhr||""
+ article.append(reply)
+ button(article,"Publish official response",()=>act("respond",reply.value))
+ }
+ queue.append(article)
+ }
+ }catch(e){status.textContent=e instanceof Error?e.message:"Unable to load queue."}
+}
+byId("login").onsubmit=e=>{
+ e.preventDefault()
+ const input=byId("key") as HTMLInputElement
+ key=input.value;input.value="";refresh()
+}
+window.addEventListener("pagehide",()=>{key="";queue.replaceChildren();controls.replaceChildren();byId("login").hidden=false})
+</script>
+</body>
+</html>
