@@ -1,0 +1,145 @@
+const { chromium } = require("playwright"),
+  assert = require("node:assert/strict");
+const { DatabaseSync } = require("node:sqlite"),
+  fs = require("node:fs"),
+  path = require("node:path");
+const dir = fs.mkdtempSync(
+  path.join(require("node:os").tmpdir(), "declarations-"),
+);
+process.env.FSA_PREVIEW_DB = path.join(dir, "test.db");
+const moderate = (...args) =>
+  require("node:child_process").execFileSync(process.execPath, [
+    "scripts/moderate.cjs",
+    ...args,
+  ]);
+async function test() {
+  const { dev } = await import("astro");
+  const server = await dev({
+    server: { host: "127.0.0.1", port: 4356 },
+    devToolbar: { enabled: false },
+    logLevel: "error",
+  });
+  let browser, db;
+  try {
+    const origin = "http://127.0.0.1:" + server.address.port;
+    const url = origin + "/last-24-hours";
+    browser = await chromium.launch({ channel: "chrome" });
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on("pageerror", (e) => {
+      console.error(e);
+      errors.push(e.message);
+    });
+    page.on("response", (r) => {
+      if (r.status() >= 400) console.log(r.status(), r.url());
+    });
+    const api = origin + "/api/declarations";
+    const post = (data, source = origin) =>
+      fetch(api, {
+        method: "POST",
+        headers: { origin: source, "content-type": "application/json" },
+        body: JSON.stringify(data),
+      });
+    const feed = async () => (await (await fetch(api)).json()).posts;
+    const input = {
+      action: "post",
+      alias: "Tester",
+      body: "Test",
+      consent: true,
+    };
+    assert.equal((await post(input, "https://example.org")).status, 403);
+    for (const invalid of [
+      { alias: "DHR" },
+      { body: "x".repeat(281) },
+      { consent: false },
+      { body: " " },
+    ])
+      assert.equal((await post({ ...input, ...invalid })).status, 400);
+    for (const width of [320, 375, 430, 1440]) {
+      await page.setViewportSize({ width, height: 812 });
+      await page.goto(url);
+      await page.waitForSelector("article");
+      assert.equal(await page.locator("article").count(), 4);
+      assert.equal(await page.isVisible("dialog"), false);
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await page.goto(url + "?src=pdoom");
+      await page.waitForSelector("dialog[open]");
+      await page.fill("textarea", "😂" + "a".repeat(278));
+      assert(
+        await page.evaluate(
+          () =>
+            document.querySelector("dialog").scrollWidth <=
+            document.querySelector("dialog").clientWidth,
+        ),
+      );
+      await page.click("#cancel");
+      console.log(width, "passed");
+    }
+    await page.click("#start");
+    await page.fill("textarea", "<b>Fictional</b> 🌱");
+    await page.click("#submit");
+    assert(await page.isVisible("dialog"));
+    await page.check("#agree");
+    await page.fill("[name=alias]", "DHR");
+    await page.click("#submit");
+    await page.waitForSelector("#error:not(:empty)");
+    assert.equal(await page.inputValue("textarea"), "<b>Fictional</b> 🌱");
+    await page.fill("[name=alias]", "Test");
+    await page.click("#submit");
+    await page.waitForSelector("#status:text('Received')");
+    assert.deepEqual(await feed(), []);
+    db = new DatabaseSync(process.env.FSA_PREVIEW_DB);
+    const { id } = db.prepare("SELECT id FROM declarations").get();
+    moderate("approve", id);
+    moderate("respond", id, "A fictional reply.");
+    await page.reload();
+    await page.waitForSelector(".reply");
+    assert.equal(
+      await page.locator("article > p").innerText(),
+      "<b>Fictional</b> 🌱",
+    );
+    await page.click("[aria-label^=Like]");
+    await page.waitForSelector("[aria-label^=Like][aria-pressed=true]");
+    assert.equal((await feed())[0].likes, 1);
+    await page.click("[aria-label^=Like]");
+    await page.waitForSelector("[aria-label^=Like][aria-pressed=false]");
+    assert.equal((await feed())[0].likes, 0);
+    page.once("dialog", (d) => d.accept());
+    await page.click("text=Report");
+    await page.waitForSelector("#status:text('Report received')");
+    assert.equal(
+      db.prepare("SELECT reported FROM declarations").get().reported,
+      1,
+    );
+    moderate("hide", id);
+    await page.goto(url + "#post-" + id);
+    await page.reload();
+    await page.waitForSelector("#status:text('unavailable')");
+    assert.deepEqual(await feed(), []);
+    delete process.env.FSA_PREVIEW_DB;
+    await page.goto(url);
+    await page.waitForSelector("#mode:text('PREVIEW')");
+    await page.click("#start");
+    assert.equal(await page.isVisible("#submit"), false);
+    assert.equal((await post(input)).status, 403);
+    assert.deepEqual(errors, []);
+    console.log("Board checks passed");
+  } finally {
+    db?.close();
+    await browser?.close();
+    await server.stop();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+test().then(
+  () => process.exit(0),
+  (e) => {
+    console.error(e);
+    process.exit(1);
+  },
+);
