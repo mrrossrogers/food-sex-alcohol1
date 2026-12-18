@@ -14,7 +14,8 @@ const featuredStorySlugs = [
 
 const featured = featuredStorySlugs.map((slug) => stories.find((story) => story.slug === slug)!);
 
-export default function Home() {
+export default function Home({pilot = false}: {pilot?: boolean}) {
+  const departmentLinks = pilot && <><a href="/last-24-hours">Final Declarations</a><a href="/pdoom">P(Doom) Audit</a></>;
   const [menuOpen, setMenuOpen] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
 
@@ -119,9 +120,9 @@ export default function Home() {
         {subscribed ? <div className="thanks">You&apos;re a reader now. We&apos;ll make the next issue worth the wait.</div> : <form onSubmit={(e) => {e.preventDefault(); setSubscribed(true)}}><label className="sr-only" htmlFor="email">Email address</label><input id="email" type="email" placeholder="Your email address" required/><button type="submit">Become a reader ↗</button></form>}
       </section>
 
-      <footer><a className="footer-logo" href="#top">FOOD<br/>SEX<br/>ALCOHOL</a><div><p>Life is short.<br/>Spend it well.</p><p>Founding Edition · 2026</p></div><div><a href="#featured">Experiences</a><a href="#issue">Issue No. 1</a><a href="#top">About</a></div><small>© FSA. Human judgment leads.</small></footer>
+      <footer><a className="footer-logo" href="#top">FOOD<br/>SEX<br/>ALCOHOL</a><div><p>Life is short.<br/>Spend it well.</p><p>Founding Edition · 2026</p></div><div><a href="#featured">Experiences</a><a href="#issue">Issue No. 1</a><a href="#top">About</a>{departmentLinks}</div><small>© FSA. Human judgment leads.</small></footer>
 
-      {menuOpen && <div className="menu-overlay"><button onClick={() => setMenuOpen(false)} aria-label="Close menu">Close ×</button><nav>{categories.map((x,i)=><a key={x} href={`/${x.toLowerCase()}`}><sup>0{i+1}</sup>{x}</a>)}</nav><p>Life is short. Spend it well.</p></div>}
+      {menuOpen && <div className="menu-overlay"><button onClick={() => setMenuOpen(false)} aria-label="Close menu">Close ×</button><nav>{categories.map((x,i)=><a key={x} href={`/${x.toLowerCase()}`}><sup>0{i+1}</sup>{x}</a>)}</nav>{pilot && <div className="pilot-links">{departmentLinks}</div>}<p>Life is short. Spend it well.</p></div>}
     </main>
   );
 }

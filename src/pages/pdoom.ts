@@ -6,7 +6,7 @@ import { previewConfigured } from "../lib/declarationPreview";
 export const prerender = false;
 
 // The branded bundle stays private. Only serve the reviewed version.
-const digest = "fe106d4d9419c7c7f32595414fb78f49b670836d26f75768b557263fce8327c2";
+const digest = "8c2d7790308a40b00a5f9f70bab92f5120c6a918c31a812ee639a387d0682726";
 const headers = {
   "Cache-Control": "private, no-store",
   "X-Robots-Tag": "noindex, nofollow, noarchive",

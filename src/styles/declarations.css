@@ -288,3 +288,31 @@ summary {
     font-size: 13px;
   }
 }
+
+header {
+  justify-content: center;
+  text-align: center;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.guidance {
+  margin-top: 24px;
+  font-size: 14px;
+}
+.return-links {
+  justify-content: space-between;
+  gap: 4px 14px;
+  border: 0;
+  flex-wrap: wrap;
+}
+.return-links a {
+  font-size: 14px;
+  padding: 10px 0;
+}
+#retry {
+  text-decoration: underline;
+}
+#retry[hidden],
+button[hidden] {
+  display: none;
+}

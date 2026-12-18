@@ -44,8 +44,11 @@ function btn(t, h, fn) {
   };
   return n;
 }
+let replyTo = null,
+  replies = false;
 let rows = [],
   tab = 0,
+  hosted = false,
   open = false;
 async function api(data) {
   const response = await fetch(
@@ -66,6 +69,8 @@ async function api(data) {
 }
 async function load() {
   const result = await api();
+  replies = Boolean(result.replies);
+  hosted = Boolean(result.hosted);
   open = result.open;
   rows = result.posts;
   $("mode").textContent = open
@@ -89,13 +94,17 @@ async function load() {
   $("submit").hidden = !open;
   draw();
 }
-function edit() {
+function edit(parent = null) {
+  if (parent !== replyTo) $("form").reset();
+  replyTo = parent;
   $("error").textContent = "";
-  $("what").textContent = "What would you do with your last 24 hours on Earth?";
+  $("what").textContent = parent
+    ? "Reply to this declaration"
+    : "What would you do with your last 24 hours on Earth?";
   $("form").oninput();
   $("editor").showModal();
 }
-$("start").onclick = edit;
+$("start").onclick = () => edit();
 $("cancel").textContent = "Browse declarations";
 $("cancel").onclick = () => {
   $("editor").close();
@@ -113,6 +122,7 @@ $("form").onsubmit = async (e) => {
   try {
     await api({
       action: "post",
+      parent: replyTo,
       ...Object.fromEntries(new FormData(e.target)),
       consent: $("agree").checked,
     });
@@ -140,7 +150,10 @@ function draw() {
     }).setAttribute("aria-pressed", i === tab),
   );
   let list = rows.filter((x) => !x.parent);
-  if (!list.length) list.push(...samples);
+  if (!list.length) {
+    el("p", "No approved declarations yet. These are examples.", $("feed"));
+    list.push(...samples);
+  }
   if (tab === 1) list.sort((a, b) => b.likes - a.likes);
   if (tab === 2)
     list = list.filter((x) => x.dhr).sort((a, b) => b.responded - a.responded);
@@ -159,9 +172,17 @@ function draw() {
       let d = el("div", "", h, "reply");
       el("b", y.alias || "Anonymous", d);
       el("p", y.body, d);
+      if (y.id)
+        btn("Report reply", d, async () => {
+          if (confirm("Flag this reply for review?")) {
+            await api({ action: "report", id: y.id });
+            $("status").textContent = "Report received.";
+          }
+        });
     }
     let bar = el("div", "", h, "actions");
     if (!x.sample) {
+      if (open && replies) btn("Reply", bar, () => edit(x.id));
       const like = btn((x.liked ? "♥ " : "♡ ") + x.likes, bar, async () => {
         await api({ action: x.liked ? "unlike" : "like", id: x.id });
         await load();
@@ -180,8 +201,13 @@ function draw() {
         (x.dhr ? "\nDepartment of Human Retention: " + x.dhr : "") +
         "\nFoodSexAlcohol.com · Satire" +
         (x.sample ? " · Example" : "");
-      let data = { text };
-      if (!x.sample) data.url = location.origin + "/last-24-hours#" + h.id;
+      // Preview consent only covers people inside the preview.
+      const published = !x.sample && !hosted && !x.private;
+      if (!published && !x.sample)
+        text = "What would you do with your last 24 hours on Earth? · FoodSexAlcohol.com · Satire";
+      let data = { text, url: location.origin + "/last-24-hours" };
+      if (published)
+        data.url = location.origin + "/last-24-hours#" + h.id;
       if (navigator.share) return navigator.share(data);
       let s = text + " " + (data.url || "");
       try {
@@ -201,8 +227,13 @@ function draw() {
   }
 }
 
-load()
-  .then(() => {
+async function initialLoad() {
+  $("retry").hidden = true;
+  $("mode").textContent = "Loading declarations…";
+  $("start").textContent = "Loading board…";
+  $("status").textContent = "";
+  try {
+    await load();
     if (location.hash.startsWith("#post-")) {
       const post = $(location.hash.slice(1));
       if (post) post.scrollIntoView();
@@ -213,7 +244,12 @@ load()
       history.replaceState(null, "", location.pathname);
       edit();
     }
-  })
-  .catch(() => {
-    $("status").textContent = "Board unavailable. Please refresh to retry.";
-  });
+  } catch {
+    $("mode").textContent = "Board unavailable";
+    $("start").textContent = "Submissions unavailable";
+    $("retry").hidden = false;
+    $("retry").focus();
+  }
+}
+$("retry").onclick = initialLoad;
+initialLoad();

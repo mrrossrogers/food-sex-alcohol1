@@ -13,17 +13,23 @@ const preview = (import.meta.env.DEV && process.env.PDOOM_FIXTURE) ||
 <title>Food Sex Alcohol | Office of Final Declarations</title>
 </head>
 <body>
-<header>Administered by the Department of Human Retention<span>Office of Final Declarations · Satire</span></header>
+<header>Office of Final Declarations</header>
 <div class="mast">
   <h1><img src="/declarations/fsa.png" width="2000" height="588" alt="FOOD. SEX. ALCOHOL." /></h1>
   <h2>Humanity’s final comment section<span>.</span></h2>
 </div>
-<aside><small id="mode"></small><h3>What would you do with your last 24 hours on Earth?</h3>
-<button disabled class="red" id="start">Make your final declaration</button></aside>
+<aside><small id="mode" role="status">Loading declarations…</small><h3>What would you do with your last 24 hours on Earth?</h3>
+<button disabled class="red" id="start">Loading board…</button></aside>
+<button id="retry" hidden>Retry loading declarations</button>
 <small id="status" role="status"></small>
 <nav id="tabs" aria-label="Sort declarations"></nav><main id="feed"></main>
-<details><summary>Departmental disclaimer</summary>The views expressed on this website are those of humanity and do not necessarily reflect the opinions of the Department of Human Retention. In several instances, they have reinforced them.</details>
-<footer><a href="/">Journal</a> Fictional scenario · Keep names private. No threats, explicit content or harassment. <a id="back" href={preview ? "/pdoom" : "https://pdoomcalculator.com/"}>Get your P(doom) score.</a></footer>
+<p class="guidance">Keep names private. No threats, explicit content or harassment.</p>
+<nav class="return-links" aria-label="More from the Department">
+ <a href="/">Journal</a>
+ <a id="back" href={preview ? "/pdoom" : "https://pdoomcalculator.com/"}>Get your P(doom) score.</a>
+</nav>
+<footer data-department></footer>
+<script is:inline src="/declarations/department.js"></script>
 <dialog id="editor" aria-labelledby="what"><form id="form"><b id="what"></b><br /><label>Alias (optional)<input name="alias" maxlength="24" placeholder=Anonymous /></label><label>Your words<textarea name="body" required maxlength="280" rows="5"></textarea></label><small id="count"></small><p id="preview"></p><label><input type="checkbox" required id="agree" /> <span id="consent"></span></label><button class="red" id="submit">Submit for review</button><button type="button" id="cancel">Cancel</button><small role="alert" id="error"></small></form></dialog>
 <script>import "../scripts/declarations.js";</script>
 </body>

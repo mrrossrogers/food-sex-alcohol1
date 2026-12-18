@@ -52,16 +52,25 @@ export const ALL: APIRoute = async (context) => {
         id TEXT, visitor TEXT, PRIMARY KEY(id, visitor)
       );
     `);
+    // Exercise visitor replies in isolated local QA only, pending staffing.
+    if (
+      !db
+        .prepare("PRAGMA table_info(declarations)")
+        .all()
+        .some((col) => col.name === "parent")
+    )
+      db.exec("ALTER TABLE declarations ADD COLUMN parent TEXT");
+    const replies = process.env.FSA_TEST_REPLIES === "1";
     if (request.method === "GET") {
       const posts = db
         .prepare(
-          `SELECT id,alias,body,dhr,responded,
+          `SELECT id,alias,body,dhr,responded,parent,
         (SELECT COUNT(*) FROM reactions WHERE id=p.id) likes,
         EXISTS(SELECT 1 FROM reactions WHERE id=p.id AND visitor=?) liked
-        FROM declarations p WHERE state='public' ORDER BY rowid DESC`,
+        FROM declarations p WHERE state='public' AND (parent IS NULL OR (? AND parent IN (SELECT id FROM declarations WHERE state='public' AND parent IS NULL))) ORDER BY rowid DESC`,
         )
-        .all(visitor);
-      return json({ open: true, posts });
+        .all(visitor, Number(replies));
+      return json({ open: true, posts, replies });
     }
     if (Number(request.headers.get("content-length") || Infinity) > 4096)
       return json("Message too large.", 413);
@@ -79,11 +88,21 @@ export const ALL: APIRoute = async (context) => {
         consent !== true
       )
         return json("Check your alias, declaration and consent.", 400);
-      db.prepare("INSERT INTO declarations(id,alias,body) VALUES(?,?,?)").run(
-        randomUUID(),
-        alias.trim(),
-        body.trim(),
-      );
+      const parent = data.parent ?? null;
+      if (
+        parent !== null &&
+        (!replies ||
+          typeof parent !== "string" ||
+          !db
+            .prepare(
+              "SELECT id FROM declarations WHERE id=? AND state='public' AND parent IS NULL",
+            )
+            .get(parent))
+      )
+        return json("Reply unavailable.", 400);
+      db.prepare(
+        "INSERT INTO declarations(id,alias,body,parent) VALUES(?,?,?,?)",
+      ).run(randomUUID(), alias.trim(), body.trim(), parent);
     } else {
       if (
         typeof id !== "string" ||

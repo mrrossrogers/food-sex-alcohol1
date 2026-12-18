@@ -78,6 +78,7 @@ export async function preview({ request, url, cookies }: APIContext) {
     return json({ ok: true });
   }
   if (!token && action === "post") {
+    if (data.parent != null) return json("Visitor replies are closed.", 400);
     if (
       consent !== true ||
       typeof body !== "string" ||

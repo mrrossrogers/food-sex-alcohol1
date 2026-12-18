@@ -13,6 +13,7 @@ const moderate = (...args) =>
     ...args,
   ]);
 async function test() {
+  process.env.FSA_TEST_REPLIES = "1";
   const { dev } = await import("astro");
   const server = await dev({
     server: { host: "127.0.0.1", port: 4356 },
@@ -50,6 +51,9 @@ async function test() {
     };
     assert.equal((await post(input, "https://example.org")).status, 403);
     for (const invalid of [
+      { body: "" },
+      { alias: "x".repeat(25) },
+      { parent: "not-a-post" },
       { alias: "DHR" },
       { body: "x".repeat(281) },
       { consent: false },
@@ -70,7 +74,10 @@ async function test() {
         await page.waitForSelector('#save[href^="data:image/png"]');
         assert.match(await page.innerText("#box"), /72\.3%/);
         await page.fill("#alias", "Private test");
-        assert.equal(await page.locator("#bridge").getAttribute("href"), url + "?src=pdoom");
+        assert.equal(
+          await page.locator("#bridge").getAttribute("href"),
+          url + "?src=pdoom",
+        );
         await page.click("#bridge");
         await page.waitForSelector("dialog[open]");
         assert.equal(await page.inputValue("[name=alias]"), "");
@@ -136,6 +143,56 @@ async function test() {
     assert.equal(
       db.prepare("SELECT reported FROM declarations").get().reported,
       1,
+    );
+
+    await page.getByRole("button", { name: "Reply", exact: true }).click();
+    await page.fill("textarea", "Synthetic visitor reply");
+    await page.check("#agree");
+    await page.click("#submit");
+    await page.waitForSelector("dialog", { state: "hidden" });
+    const child = db
+      .prepare("SELECT id FROM declarations WHERE parent=?")
+      .get(id).id;
+    assert.equal((await feed()).length, 1);
+    moderate("approve", child);
+    await page.reload();
+    await page.waitForSelector(".reply:has-text('Synthetic visitor reply')");
+    assert.equal((await post({ ...input, parent: child })).status, 400);
+    page.once("dialog", (d) => d.accept());
+    await page.getByText("Report reply", { exact: true }).click();
+    await page.waitForSelector("#status:text('Report received')");
+    assert.equal(
+      db.prepare("SELECT reported FROM declarations WHERE id=?").get(child)
+        .reported,
+      1,
+    );
+    assert.equal(
+      (await post({ ...input, alias: "", body: "Newer post" })).status,
+      200,
+    );
+    const newer = db
+      .prepare("SELECT id FROM declarations WHERE state='pending'")
+      .get().id;
+    moderate("approve", newer);
+    await page.reload();
+    await page.waitForSelector("article");
+    const first = async () =>
+      page.locator("article").first().getAttribute("id");
+    assert.equal(await first(), "post-" + newer);
+    await page.locator("#post-" + id + " [aria-label^=Like]").click();
+    await page.waitForSelector("[aria-label^=Like][aria-pressed=true]");
+    await page.getByText("Most liked", { exact: true }).click();
+    assert.equal(await first(), "post-" + id);
+    await page.getByText("Department replies", { exact: true }).click();
+    assert.equal(await page.locator("article").count(), 1);
+    assert.equal(await first(), "post-" + id);
+    moderate("respond", newer, "New response");
+    await page.reload();
+    await page.getByText("Department replies", { exact: true }).click();
+    assert.equal(await first(), "post-" + newer);
+    moderate("hide", newer);
+    console.log(
+      "Visitor reply, pending visibility, reporting, three sorts and anonymous alias passed",
     );
     moderate("hide", id);
     await page.goto(url + "#post-" + id);
