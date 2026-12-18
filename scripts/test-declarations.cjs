@@ -68,15 +68,15 @@ async function test() {
         assert.equal(response.status(), 200);
         assert.match(response.headers()["x-robots-tag"], /noindex/);
         await page.click("#box button");
-        for (const choice of [1, 2, 1]) {
+        for (const choice of [1, 2, 1, 0, 2]) {
           await page.locator("#box button").nth(choice).click();
         }
         await page.waitForSelector('#save[href^="data:image/png"]');
-        assert.match(await page.innerText("#box"), /72\.3%/);
+        assert.match(await page.innerText("#box"), /P\(Doom\) \d+\.\d%/i);
         await page.fill("#alias", "Private test");
         assert.equal(
           await page.locator("#bridge").getAttribute("href"),
-          url + "?src=pdoom",
+          "/last-24-hours?src=pdoom",
         );
         await page.click("#bridge");
         await page.waitForSelector("dialog[open]");

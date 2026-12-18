@@ -208,7 +208,7 @@ function draw() {
       let data = { text, url: location.origin + "/last-24-hours" };
       if (published)
         data.url = location.origin + "/last-24-hours#" + h.id;
-      if (navigator.share) return navigator.share(data);
+      if (navigator.share) try { await navigator.share(data); return; } catch (error) { if (error.name === "AbortError") return; }
       let s = text + " " + (data.url || "");
       try {
         await navigator.clipboard.writeText(s);

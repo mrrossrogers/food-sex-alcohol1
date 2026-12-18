@@ -1,0 +1,113 @@
+[hidden] {
+  display: none !important;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  min-height: 100vh;
+}
+header {
+  padding: 16px 0;
+}
+.intake canvas {
+  width: min(56%, 215px);
+  margin: 14px auto -8px;
+}
+.intake h1 {
+  font-size: clamp(30px, 7vw, 42px);
+}
+label {
+  display: block;
+  text-align: left;
+  font-weight: 600;
+  margin: 14px 0 6px;
+}
+select,
+input {
+  display: block;
+  width: 100%;
+  border: 1px solid #888;
+  border-radius: 4px;
+  background: #141516;
+  color: white;
+  font: inherit;
+  padding: 12px;
+}
+select {
+  color-scheme: dark;
+}
+form p {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #ccc;
+  text-align: left;
+}
+.asking h1,
+.result h1 {
+  font:
+    700 16px/1.5 "IBM Plex Sans",
+    sans-serif;
+  letter-spacing: 0.08em;
+  margin: 28px auto 12px;
+}
+progress {
+  width: 100%;
+  height: 6px;
+  accent-color: #ff3928;
+}
+#box .prompt {
+  font:
+    700 clamp(26px, 5vw, 36px)/1.24 Oswald,
+    sans-serif;
+  text-wrap: balance;
+  margin: 26px 0;
+}
+.asking button.alt {
+  text-align: left;
+  padding: 18px;
+}
+.quiet {
+  background: none;
+  color: #ddd;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.result main {
+  display: flex;
+  flex-direction: column;
+}
+.result canvas {
+  order: 2;
+  width: 160px;
+}
+#box .big {
+  font:
+    700 clamp(30px, 8vw, 50px)/1.15 Oswald,
+    sans-serif;
+  text-transform: uppercase;
+  text-wrap: balance;
+  margin: 6px auto;
+  overflow-wrap: anywhere;
+}
+.red {
+  color: #ff4938;
+}
+.status {
+  color: #ccc;
+  font-weight: 600;
+}
+#joke {
+  font-size: 19px;
+  line-height: 1.45;
+}
+:focus-visible {
+  outline: 3px solid #ffbd38;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

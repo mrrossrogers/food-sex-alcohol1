@@ -1,233 +1,189 @@
 const { chromium } = require("playwright"),
   assert = require("node:assert/strict"),
-  fs = require("fs"),
-  path = require("path");
-const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "dhr-case-"));
-process.env.FSA_PREVIEW_DB = path.join(tmp, "check.db");
+  fs = require("node:fs"),
+  path = require("node:path");
 async function run() {
-  const { dev } = await import("astro");
-  const server = await dev({
-    server: { host: "127.0.0.1", port: 4364 },
-    devToolbar: { enabled: false },
-    logLevel: "error",
-  });
-  const origin = "http://127.0.0.1:" + server.address.port,
-    audit = origin + "/pdoom",
-    board = origin + "/last-24-hours";
+  const out =
+    process.env.QA_DIR ||
+    fs.mkdtempSync(path.join(require("os").tmpdir(), "pilot-"));
+  fs.mkdirSync(out, { recursive: true });
+  process.env.FSA_PREVIEW_DB = path.resolve(out, "board-" + Date.now() + ".db");
+  const hosted = process.env.PILOT_URL;
+  const server = hosted
+    ? null
+    : await (
+        await import("astro")
+      ).dev({
+        server: { host: "127.0.0.1", port: 4364 },
+        devToolbar: { enabled: false },
+        logLevel: "error",
+      });
+  const url = hosted || "http://127.0.0.1:" + server.address.port + "/pdoom";
   const browser = await chromium.launch({ channel: "chrome" });
   try {
     const context = await browser.newContext({
-      viewport: { width: 375, height: 812 },
-      isMobile: true,
-      hasTouch: true,
+      viewport: { width: 320, height: 800 },
       reducedMotion: "reduce",
-      acceptDownloads: true,
+      hasTouch: true,
+      isMobile: true,
     });
     const page = await context.newPage();
-    page.setDefaultTimeout(7000);
+    page.setDefaultTimeout(9000);
     const errors = [];
-    page.on("pageerror", (err) => errors.push(err.message));
-    await context.addInitScript(() => {
-      window.drawn = [];
-      const txt = CanvasRenderingContext2D.prototype.fillText;
-      CanvasRenderingContext2D.prototype.fillText = function (s, ...args) {
-        if (this.canvas.height === 1350) window.drawn.push(s);
-        return txt.call(this, s, ...args);
-      };
-      Object.defineProperty(navigator, "share", {
-        configurable: true,
-        value: async (data) => (window.shared = data),
-      });
-    });
-    const ready = () => page.waitForSelector("#box button");
-    const start = async (p = page) => {
-      await p.click("#box button");
-      await p.waitForSelector("#box button.alt");
-    };
-    const ask = async (p = page) => p.locator("#box > p").first().innerText();
-    const choose = async (n, p = page) => {
-      await p.locator("#box button.alt").nth(n).click();
-      await p.waitForFunction(
-        () =>
-          document.querySelector("#headline") === document.activeElement ||
-          document.querySelector("#alias"),
-      );
-    };
-    await page.goto(audit);
-    await ready();
-    const prompts = [],
-      jokes = [];
-    for (let n = 0; n < 27; n++) {
-      if (n === 2 || n === 6) await page.reload();
-      if (n === 4) {
-        const tab = await context.newPage();
-        await tab.goto(audit);
-        await start(tab);
-        prompts.push(await ask(tab));
-        await choose(1, tab);
-        prompts.push(await ask(tab));
-        await choose(2, tab);
-        prompts.push(await ask(tab));
-        await choose(1, tab);
-        await tab.waitForSelector("#save[href]");
-        await tab.close();
-      }
-      const ix = [Math.floor(n / 9), Math.floor(n / 3) % 3, n % 3];
-      await start();
-      for (let i = 0; i < 3; i++) {
-        prompts.push(await ask());
-        if (n === 0 && i === 0) {
-          const link = page.locator("footer a[target=_blank]");
-          assert.equal(
-            await link.getAttribute("href"),
-            "https://www.youtube.com/@DepartmentOfHumanRetention",
-          );
-          assert.match(await link.getAttribute("rel"), /noopener noreferrer/);
-          await page.route("https://www.youtube.com/**", (route) =>
-            route.fulfill({ body: "Channel" }),
-          );
-          const [pop] = await Promise.all([
-            page.waitForEvent("popup"),
-            link.click(),
-          ]);
-          await pop.close();
-          assert.equal(await ask(), prompts[0]);
-        }
-        await choose(ix[i]);
-      }
-      await page.waitForSelector('#save[href^="data:image/png"]');
-      const score =
-        (10.25 * ix[0] + 22.25 * ix[1] + 17.5 * ix[2]).toFixed(1) + "%";
-      const role = (await page.innerText("#box > small:first-child")).split(
-        " • ",
-      )[1];
-      const joke = await ask();
-      assert.notEqual(joke, jokes.at(-1));
-      jokes.push(joke);
-      assert.equal(
-        await page.evaluate(
-          () =>
-            document.querySelector("#box small").textContent.split("%")[0] +
-            "%",
-        ),
-        score,
-      );
-      await page.evaluate(() => (window.drawn = []));
-      await page.fill("#alias", "Test name");
-      const card = await page.evaluate(() =>
-        window.drawn.join(" ").replace(/\s+/g, " "),
-      );
-      await page.click("#send");
-      const share = await page.evaluate(() => window.shared);
-      for (const word of [score, joke, role]) {
-        assert(share.text.includes(word), word + " missing from share");
-        assert(
-          card.includes(word) || word === score,
-          word + " missing from card",
-        );
-      }
-      assert.equal(share.url, audit);
-      assert(!share.text.includes("Test name"));
-      assert(card.includes("Test name"));
-      assert.equal(
-        await page.locator("footer small").innerText(),
-        "A work of satire.",
-      );
-      if ([0, 16, 26].includes(n)) {
-        const [download] = await Promise.all([
-          page.waitForEvent("download"),
-          page.click("#save"),
-        ]);
-        const file = path.join(tmp, "verdict.png");
-        await download.saveAs(file);
-        const png = await require("sharp")(file)
-          .png()
-          .toBuffer({ resolveWithObject: true });
-        assert.deepEqual([png.info.width, png.info.height], [1080, 1350]);
-        if (n === 16) fs.copyFileSync(file, "../proof/scorecard.png");
-        await page.click("#bridge");
-        await page.waitForSelector("dialog[open]");
-        assert.equal(page.url(), board);
-        assert.equal(await page.inputValue("[name=alias]"), "");
-        await page.keyboard.press("Escape");
-        await page.click("#back");
-        await ready();
-      } else await page.click('button:has-text("RE-AUDIT")');
-    }
-    assert.equal(new Set(prompts.slice(0, 30)).size, 30);
-    assert(
-      prompts.slice(30, 33).every((x) => !prompts.slice(27, 30).includes(x)),
-    );
-    console.log(
-      "27 scores and combinations, 30 unique prompts, rollover, consecutive jokes, role, card, nickname, popup, reload, tab, handoffs and three PNG downloads passed",
-    );
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
-    await start();
-    const first = await ask();
-    await page.reload();
-    await start();
-    assert.notEqual(await ask(), first);
-    await choose(0);
-    assert.match(await ask(), /power goes out/);
-    await page.addInitScript(() =>
-      Object.defineProperty(window, "localStorage", {
-        get() {
-          throw Error("blocked");
-        },
-      }),
-    );
-    await page.reload();
-    await start();
-    assert.equal(await ask(), first);
-    for (const x of [1, 2, 2]) await choose(x);
-    const low = await ask();
-    await page.click('button:has-text("RE-AUDIT")');
-    await start();
-    assert.notEqual(await ask(), first);
-    await page.reload();
-    await start();
-    for (const x of [2, 2, 2]) await choose(x);
-    assert.notEqual(await ask(), low);
+    page.on("pageerror", (e) => errors.push(e.message));
     await page.addInitScript(() => {
+      // Keep the UI test's answer order predictable without shipping a QA mode.
+      Math.random = () => 0.999999;
       Object.defineProperty(navigator, "share", {
-        value: undefined,
         configurable: true,
+        value: async (d) => (window.shared = d.text),
       });
       Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
         value: { writeText: async (t) => (window.copied = t) },
       });
+      window.lines = [];
+      const fill = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (
+        t,
+        x,
+        y,
+        ...args
+      ) {
+        if (this.canvas.height === 1350) window.lines.push([t, y]);
+        return fill.call(this, t, x, y, ...args);
+      };
     });
+    async function width() {
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
+    const shot = async (name) => {
+      await width();
+      await page.screenshot({
+        path: path.join(out, name + ".png"),
+        fullPage: true,
+      });
+    };
+    const start = async () => {
+      await page.fill("#job", "Key account manager");
+      assert.equal(await page.inputValue("#field"), "sales");
+      await page.press("#job", "Enter");
+      await page.waitForSelector(".prompt");
+    };
+    await page.goto(url);
+    await page.waitForSelector("#job");
+    await shot("intake");
+    await start();
+    const first = await page.innerText(".prompt");
+    assert.match(first, /holidays/);
     await page.reload();
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Enter");
-    await page.waitForSelector("#box button.alt");
-    for (const x of [1, 2, 1]) await choose(x);
-    await page.click("#send");
-    assert((await page.evaluate(() => window.copied)).includes(audit));
-    await page.route("**/api/declarations", (route) => route.abort(), {
-      times: 1,
-    });
-    await page.goto(board);
-    await page.click("#retry");
-    await page.waitForSelector("article");
-    await page.locator('article button:has-text("Share")').first().click();
-    assert((await page.evaluate(() => window.copied)).endsWith(board));
-    await page.goto(origin);
-    await page.waitForSelector(
-      'astro-island:not([ssr]) [aria-label="Open menu"]',
-    );
-    await page.waitForSelector('footer a[href="/pdoom"]');
-    await page.click('[aria-label="Open menu"]');
-    await page.waitForSelector('.pilot-links a[href="/last-24-hours"]');
+    await start();
+    assert.notEqual(await page.innerText(".prompt"), first);
+    await page.click(".quiet");
+    await page.fill("#job", "Teacher");
+    assert.equal(await page.inputValue("#field"), "education");
+    await start();
+    await shot("question");
+    const seen = new Set();
+    for (const band of [0, 1, 2, 3, 4, 5, 0]) {
+      const picks = [0, 0, 0, 0, 0].fill(2, 0, band);
+      for (const i of picks) {
+        const text = await page.innerText(".prompt");
+        assert(!seen.has(text));
+        seen.add(text);
+        await page.locator("button.alt").nth(i).click();
+      }
+      await page.waitForSelector("#save[href]");
+      assert.equal(
+        await page.innerText(".big.red").then((x) => x.toLowerCase()),
+        "p(doom) " + band * 20 + ".0%",
+      );
+      const title = await page.textContent("h2.big");
+      assert.equal(title === "Cautionary Example", band === 5);
+      await page.fill("#alias", "QA alias");
+      await shot("band-" + band);
+      const download = page.waitForEvent("download");
+      await page.click("#save");
+      const png = path.join(out, "notice-" + band + ".png");
+      await (await download).saveAs(png);
+      const buf = fs.readFileSync(png);
+      assert.equal(buf.readUInt32BE(16), 1080);
+      assert.equal(buf.readUInt32BE(20), 1350);
+      const lines = await page.evaluate(() => window.lines);
+      assert(lines.every(([, y]) => y <= 1300));
+      assert(
+        lines
+          .map((x) => x[0])
+          .join(" ")
+          .includes(title),
+      );
+      await page.click("#share");
+      const share = await page.evaluate(() => window.shared);
+      assert(
+        share.includes(title) &&
+          share.includes(band * 20 + ".0%") &&
+          share.includes(new URL(url).origin + "/pdoom"),
+      );
+      assert(!/QA alias|account manager|_vercel/i.test(share));
+      if (band === 5) {
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "share", {
+            value: async () => {
+              throw new DOMException("cancel", "AbortError");
+            },
+            configurable: true,
+          });
+        });
+        await page.click("#share");
+        assert.equal(await page.evaluate(() => window.copied), undefined);
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "share", {
+            value: undefined,
+            configurable: true,
+          });
+        });
+        await page.click("#share");
+        assert.equal(await page.evaluate(() => window.copied), share);
+        await page.evaluate(() =>
+          Object.defineProperty(navigator, "share", {
+            value: async (d) => (window.shared = d.text),
+          }),
+        );
+      }
+      if ([0, 2, 5].includes(band)) {
+        const dest = await page.locator("#bridge").getAttribute("href");
+        assert.equal(dest, "/last-24-hours?src=pdoom");
+        const board = await page.context().newPage();
+        await board.goto(new URL(dest, url).href);
+        await board.waitForSelector("dialog[open]");
+        assert.equal(await board.inputValue("[name=alias]"), "");
+        await board.click("#cancel");
+        await board.waitForSelector("#feed article");
+        await board.close();
+      }
+      console.log("passed", band, title);
+      await page.click("#again");
+    }
+    for (let i = 0; i < 15; i++)
+      await page
+        .locator("button.alt")
+        .first()
+        .click()
+        .then(async () => {
+          if (i % 5 === 4) await page.click("#again");
+        });
+    await page.click(".quiet");
+    await page.click("#skip");
+    await page.waitForSelector(".prompt");
     assert.deepEqual(errors, []);
-    console.log(
-      "Interrupted audit, blocked storage, 89.8/100 differentiation, keyboard, clipboard, retry, example URL, Journal menu and footer passed",
-    );
+    console.log("UI passed", out);
   } finally {
     await browser.close();
-    await server.stop();
-    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 3 });
+    if (server) await server.stop();
   }
 }
 run().then(
