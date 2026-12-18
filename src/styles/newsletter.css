@@ -1,0 +1,81 @@
+.dispatch {
+  text-align: center;
+  min-width: 0;
+}
+.dispatch.newsletter h2 {
+  font-size: clamp(44px, 8vw, 112px);
+  line-height: 1;
+  text-wrap: balance;
+  margin: 20px auto 24px;
+}
+.dispatch > p:not(.eyebrow) {
+  max-width: 44ch;
+  margin: 16px auto;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.dispatch-form {
+  margin: 22px auto 8px;
+  width: 100%;
+  max-width: 580px;
+  min-width: 0;
+}
+.dispatch-form iframe {
+  max-width: 100%;
+  display: block;
+  margin: auto;
+  border: 0;
+}
+.dispatch > a {
+  display: inline-block;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font:
+    600 15px/22px Arial,
+    sans-serif;
+  padding: 12px 0;
+}
+.dispatch > a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.board-dispatch {
+  border-block: 1px solid currentColor;
+  padding: 36px 0;
+  margin: 32px auto;
+}
+.board-dispatch h2 {
+  font:
+    700 clamp(32px, 6vw, 52px)/1.1 Oswald,
+    sans-serif;
+  text-transform: uppercase;
+  margin: 12px auto;
+  text-wrap: balance;
+}
+.board-dispatch .eyebrow {
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+/* The hosted form reserves fixed space on each side of its input. */
+@media (max-width: 520px) {
+  .dispatch-form {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+  }
+  .dispatch-form iframe {
+    max-width: none !important;
+    width: 100% !important;
+  }
+}
+
+.dispatch-form {
+  overflow: clip;
+}
+.dispatch-host {
+  min-width: 460px;
+  transform-origin: top left;
+}

@@ -380,7 +380,7 @@ function verdict(r) {
     (r.terminated
       ? "<p>In recognition of your years of service to humanity, the Department has authorized a final 24 hours of discretionary activity.</p>"
       : "") +
-    '<p>Everyone gets the same fictional 24 hours, regardless of score.</p><p>We understand humans have traditionally expressed a preference for three things.</p><h2>FOOD. SEX. ALCOHOL.</h2><p>What would you do with your last 24 hours on Earth?</p><a id="bridge" href="/last-24-hours?src=pdoom">Make your final declaration</a></section>';
+    '<p>Everyone gets the same fictional 24 hours, regardless of score.</p><p>We understand humans have traditionally expressed a preference for three things.</p><h2>FOOD. SEX. ALCOHOL.</h2><p>What would you do with your last 24 hours on Earth?</p><a id="bridge" href="/last-24-hours?src=pdoom">Make your final declaration</a></section><a class="quiet" href="https://news.foodsexalcohol.com/" target="_blank" rel="noopener noreferrer">Get the Food Sex Alcohol newsletter ↗</a>';
   box.querySelector(".red").after(dial);
   $("joke").textContent = r.joke;
   $("change").onclick = intake;

@@ -1,5 +1,6 @@
 "use client";
 
+import Newsletter from "./Newsletter";
 import { useEffect, useState } from "react";
 import { categories, categoryDetails, stories, storyPath } from "../data/stories";
 
@@ -113,12 +114,12 @@ export default function Home({pilot = false}: {pilot?: boolean}) {
         </a>)}
       </section>
 
-      <section className="newsletter">
+      {pilot ? <Newsletter /> : <section className="newsletter">
         <p className="eyebrow">Become a reader</p>
         <h2>Be First To Read<br/>The Next Issue.</h2>
         <p>Every issue is carefully curated, not hurriedly published.<br/>Join us and receive the next issue before everyone else.</p>
         {subscribed ? <div className="thanks">You&apos;re a reader now. We&apos;ll make the next issue worth the wait.</div> : <form onSubmit={(e) => {e.preventDefault(); setSubscribed(true)}}><label className="sr-only" htmlFor="email">Email address</label><input id="email" type="email" placeholder="Your email address" required/><button type="submit">Become a reader ↗</button></form>}
-      </section>
+      </section>}
 
       <footer><a className="footer-logo" href="#top">FOOD<br/>SEX<br/>ALCOHOL</a><div><p>Life is short.<br/>Spend it well.</p><p>Founding Edition · 2026</p></div><div><a href="#featured">Experiences</a><a href="#issue">Issue No. 1</a><a href="#top">About</a>{departmentLinks}</div><small>© FSA. Human judgment leads.</small></footer>
 

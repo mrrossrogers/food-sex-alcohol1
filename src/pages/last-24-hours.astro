@@ -1,4 +1,5 @@
 ---
+import Newsletter from "../components/Newsletter";
 import "../styles/declarations.css";
 const preview = (import.meta.env.DEV && process.env.PDOOM_FIXTURE) ||
   (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "codex/last-24-hours");
@@ -24,6 +25,7 @@ const preview = (import.meta.env.DEV && process.env.PDOOM_FIXTURE) ||
 <small id="status" role="status"></small>
 <nav id="tabs" aria-label="Sort declarations"></nav><main id="feed"></main>
 <p class="guidance">Keep names private. No threats, explicit content or harassment.</p>
+{preview && <Newsletter board client:load />}
 <nav class="return-links" aria-label="More from the Department">
  <a href="/">Journal</a>
  <a id="back" href={preview ? "/pdoom" : "https://pdoomcalculator.com/"}>Get your P(doom) score.</a>
