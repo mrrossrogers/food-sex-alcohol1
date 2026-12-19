@@ -47,13 +47,7 @@ export default function Newsletter({ board = false, compact = false }: { board?:
       <div className="dispatch-form">
         <div className="dispatch-host" ref={host} />
       </div>
-      <a
-        href="https://news.foodsexalcohol.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Subscribe on the newsletter site ↗
-      </a>
+      <noscript>Enable JavaScript to load the signup form.</noscript>
     </section>
   );
 }

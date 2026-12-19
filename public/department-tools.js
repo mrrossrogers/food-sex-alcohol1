@@ -6,6 +6,10 @@
  modal.setAttribute('aria-labelledby','report-title');
  modal.innerHTML='<button type="button" autofocus id="close-reader">Close ×</button><h2 id="report-title">The State of Humanity Report</h2><article></article><a class="subscribe-report" href="https://www.foodsexalcohol.com/report#subscribe" target="_blank" rel="noopener noreferrer">Send me next week’s report ↗</a>';
  document.body.append(modal);
+ const signup=modal.querySelector('.subscribe-report');
+ if(document.getElementById('subscribe')){
+   signup.href='#subscribe';signup.removeAttribute('target');signup.onclick=()=>modal.close();
+ }
  const article=modal.querySelector('article');
  const close=modal.querySelector('button');
  close.onclick=()=>modal.close();

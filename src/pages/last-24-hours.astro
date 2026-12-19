@@ -20,10 +20,10 @@ const prompts = [
 <script is:inline defer src="/metrics.js"></script><script is:inline defer src="/department-tools.js"></script>
 </head>
 <body>
-<nav><a href="/journal">Journal</a><a href="/report" data-report>Weekly report</a><a href="https://pdoomcalculator.com/" data-audit>Take the audit ↗</a></nav>
+<nav><a href="#subscribe" class="subscribe-report">Weekly newsletter</a><a href="https://pdoomcalculator.com/" data-audit>Take the audit ↗</a></nav>
 <main>
 <header><img src="/declarations/fsa.png" alt="Food Sex Alcohol" width="2000" height="588"/>
-<div class="dhr-signature"><b>DHR</b> Department of Human Retention</div></header>
+<img class="department-logo" src="/dhr.png" width="2000" height="481" alt="Department of Human Retention"/></header>
 <section id="intro">
 <p class="stamp">Office of Final Declarations</p>
 <h1>Humanity ends<br/>in <em>24 hours.</em></h1>
@@ -70,11 +70,11 @@ const prompts = [
 <details><summary>Delete with a saved receipt</summary>
 <label>Private receipt<input id="receipt" type="password" autocomplete="off" maxlength="90"/></label><button id="remove">Delete permanently</button><p id="removal" role="status"></p></details>
 </section>
-<Newsletter board client:load />
+<div id="subscribe"><Newsletter board client:load /></div>
 <footer>
 <a href="https://www.youtube.com/@DepartmentOfHumanRetention" target="_blank" rel="noopener noreferrer">Watch Department briefings on YouTube ↗</a>
 <a href="/report" data-report>The State of Humanity Report · Coming soon</a>
-<a href="/report#subscribe" class="subscribe-report">Get next week’s report</a>
+<a href="#subscribe" class="subscribe-report">Get next week’s report</a>
 <a href="/privacy">Privacy, terms &amp; removal</a>
 <p>Administered by the Department of Human Retention. A work of satire.</p>
 </footer></main>

@@ -58,6 +58,11 @@ await p.route('**/current-issue.json',r=>r.fulfill({json:{published:true,date:'2
 await p.locator('[data-report]').first().click();await p.waitForSelector('text=Synthetic issue test');await p.keyboard.press('Escape');
 await p.click('#erase');assert.equal(await f.first().inputValue(),'');
 await p.goto('https://www.foodsexalcohol.com/');assert.doesNotMatch(await p.innerText('#greeting'),/Evelyn/);await check('direct-fsa');
+assert.equal(await p.locator('a[href="/journal"],a[href*="news.foodsexalcohol.com"]').count(),0);
+for(const link of ['nav .subscribe-report','footer .subscribe-report']){
+ await p.click(link);assert.equal(new URL(p.url()).hash,'#subscribe');
+ assert(await p.locator('#subscribe .dispatch-host').count());
+}
 await p.goto('https://www.foodsexalcohol.com/report');await check('weekly');
 await p.click('text=Allow analytics');
 await p.evaluate(()=>{

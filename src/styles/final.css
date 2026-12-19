@@ -8,7 +8,9 @@ nav{font:bold 14px Arial;padding-block:16px;border-bottom:1px solid #bdb6a9}
 a{color:inherit;text-underline-offset:4px}
 header{padding:20px 0;border-bottom:3px solid}
 header img{width:40%;height:auto}
-header .dhr-signature{max-width:210px}
+header .department-logo{width:210px}
+@media(max-width:480px){header{flex-direction:column-reverse;gap:20px}header img{width:200px}}
+
 h1,h2,.director strong,label strong,.answer strong{font:700 clamp(30px,6vw,46px)/1.06 Oswald,sans-serif;text-transform:uppercase}
 h1{font-size:clamp(46px,11.5vw,86px);margin:10px 0 23px;letter-spacing:-.025em}
 h2{margin:16px 0}
@@ -32,7 +34,7 @@ textarea{display:block;background:#fffdf8;width:100%;font:inherit;padding:12px;b
 footer{border-top:3px solid;margin:28px 0;padding:14px 0}
 footer a{display:block;padding:10px 0;font-weight:bold}
 section,form{scroll-margin:16px}
-@media(max-width:480px){main,nav{padding-inline:16px}nav{font-size:13px;gap:6px}header .dhr-signature{font-size:9px;letter-spacing:1px;max-width:155px}header{padding:13px 0}.director p{font-size:17px}.director{gap:12px}.director small{font-size:12px}body{font-size:16px}.stamp{font-size:10px}h1{margin-bottom:15px}}
+@media(max-width:480px){main,nav{padding-inline:16px}nav{font-size:13px;gap:6px}header{padding:13px 0}.director p{font-size:17px}.director{gap:12px}.director small{font-size:12px}body{font-size:16px}.stamp{font-size:10px}h1{margin-bottom:15px}}
 [hidden]{display:none!important}
 #board,#confirmation,#receipts aside{margin:28px 0;border-top:3px solid;padding:18px 0}
 #board h2,#confirmation h2{overflow-wrap:anywhere}
