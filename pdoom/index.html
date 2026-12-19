@@ -343,7 +343,7 @@ header{display:flex;justify-content:space-between;gap:10px;align-items:center}he
 #links + footer{margin-top:10px}
 </style>
 <main><canvas width="1000" height="720" id="dial" aria-label="Probability of doom gauge"></canvas><h1 id="headline" tabindex="-1"></h1><section id="box" aria-live="polite"></section></main>
-<div id="links"><a href="https://www.foodsexalcohol.com/report" data-report>Read this week’s State of Humanity Report</a><a href="https://www.foodsexalcohol.com/report#subscribe" class="subscribe-report" target="_blank" rel="noopener noreferrer">Get next week’s report ↗</a><a href="https://www.foodsexalcohol.com/privacy" target="_blank" rel="noopener noreferrer">Privacy &amp; terms · Fictional satire</a></div><footer data-department></footer><script src="/department.js"></script>
+<div id="links"><a href="https://www.foodsexalcohol.com/report" data-report>The State of Humanity Report · Coming soon</a><a href="https://www.foodsexalcohol.com/report#subscribe" class="subscribe-report" target="_blank" rel="noopener noreferrer">Get next week’s report ↗</a><a href="https://www.foodsexalcohol.com/privacy" target="_blank" rel="noopener noreferrer">Privacy &amp; terms · Fictional satire</a></div><footer data-department></footer><script src="/department.js"></script>
 <script>
 const pools=[
 [
@@ -894,6 +894,7 @@ function intake() {
 }
 let questions=[],remarks=new Set();
 function begin(k) {
+  try{sessionStorage.removeItem('dhr.verdict')}catch{}
   questions=[];remarks.clear();
   field = k;
   run = [];
@@ -942,8 +943,11 @@ function ask() {
   change.onclick = intake;
   box.append(change);
 }
-function verdict(r) {
-  eventName("completed");
+function verdict(r,restored=false) {
+  if(!restored){
+    eventName("completed");
+    try{sessionStorage.setItem('dhr.verdict',JSON.stringify({r,field}))}catch{}
+  }
   if (completed++) window.dispatchEvent(new Event("reaudit-completed"));
   document.body.className = "result";
   dial.hidden = false;
@@ -970,19 +974,19 @@ function verdict(r) {
         ? "Share my termination notice"
         : "Share my new job") +
     '</button><span role="status" id="notice"></span><a id="save" download="department-notice.png">' +
-    (r.terminated ? "Save notice" : "Save ID card") +
+    (r.terminated ? "Download notice (PNG)" : "Download ID card (PNG)") +
     '</a><button class="alt" id="again">' +
     (r.terminated ? "Appeal decision" : "Re-audit") +
     "</button>" +
     (r.terminated
       ? "<small>Please allow 6–8 business lifetimes for processing.</small>"
       : "") +
-    '<button class="quiet" id="change">Change occupation</button><button id="challenge" class="alt">Challenge a friend</button><section id="referral"><img src="/evelyn.webp" alt="Dr. Evelyn Watts"><p id="closing"></p><p>I’m referring you to Brenda in Final Declarations. She’s considerably more optimistic than I am.</p><p>If you had just 24 hours left, how would you spend them?</p><a id="bridge" href="https://www.foodsexalcohol.com/last-24-hours?from=evelyn">Proceed to Final Declarations</a></section>';
+    '<button class="quiet" id="change">Change occupation</button><button id="challenge" class="alt">Challenge a friend</button><section id="referral"><img src="/evelyn.webp" alt="Dr. Evelyn Watts"><p id="closing"></p><p>I’m referring you to Brenda in Final Declarations. She’s considerably more optimistic than I am.</p><p>We understand humans have traditionally expressed a preference for three things.</p><h2 class="big">FOOD. SEX. ALCOHOL.</h2><p>What would you do with your last 24 hours on Earth?</p><a id="bridge" href="https://www.foodsexalcohol.com/last-24-hours?from=evelyn">Proceed to Final Declarations</a></section>';
   $("closing").textContent=['Your outlook is unusually good. Please avoid any sudden career moves.','You have time to look at the dessert menu.','I’d keep the reservation. I wouldn’t pay a deposit.','I recommend making dinner reservations. For tonight.','You may wish to order directly from the kitchen.','A perfect score. Regrettably, you’ve taken the wrong test.'][r.band];
   $("challenge").onclick=()=>window.departmentShare('Would AI keep you around? Take the five-question assessment.','https://pdoomcalculator.com/',$('notice'));
   box.querySelector(".red").after(dial);
   $("joke").textContent = r.joke;
-  $("change").onclick = intake;
+  $("change").onclick = ()=>{try{sessionStorage.removeItem('dhr.verdict')}catch{} intake()};
   $("again").onclick = () => {
     eventName(r.terminated ? "appeal" : "reaudit");
     begin(field);
@@ -1060,6 +1064,18 @@ function card(r, nick) {
   block("A work of satire.", 32);
   return el.toDataURL();
 }
-intake();
-
+function resume(){
+ if(location.hash==='#verdict'){
+  history.replaceState(null,'',location.pathname);
+  try{
+   const saved=JSON.parse(sessionStorage.getItem('dhr.verdict'));
+   if(saved && Object.hasOwn(fields,saved.field)&&Number.isFinite(saved.r?.tenths)){
+    const valid=!/[<>]/.test(JSON.stringify(saved.r));
+    if(valid){field=saved.field;verdict(saved.r,true);return}
+   }
+  }catch{}
+ }
+ intake();
+}
+resume();
 </script></body></html>
