@@ -43,3 +43,14 @@ test('receipt is per post and never interchangeable with an alias or another rec
  assert(owns(a.receipt,a.receiptHash));
  for(const invalid of [b.receipt,'Guest','',null])assert(!owns(invalid,a.receiptHash));
 });
+
+import {evaluate} from '../src/lib/communityScreen.mjs';
+test('live vocabulary screen permits personal details of a meal but holds unsafe or uncertain text',async()=>{
+ const example={...draft,fields:['Pizza at home with my family.','My wife. She’s standing behind me.','Water. I’ve been sober for 14 years.']};
+ assert.equal((await screen(example,evaluate)).publish,true);
+ for(const unsafe of ['I will hurt you','Call me at 555-555-5555','Send cash now','You are shit','Buy online at example.com','xyzzy','asdfghjkl']){
+  assert.equal((await screen({...example,fields:[unsafe,...example.fields.slice(1)]},evaluate)).publish,false);
+ }
+ assert.equal((await screen({...example,fields:['Pizza',...example.fields.slice(1)]},evaluate)).publish,false);
+ assert.equal((await screen({kind:'comment',fields:['That sounds damn good.'],consent:true},evaluate)).publish,true);
+});

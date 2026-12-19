@@ -60,6 +60,7 @@ function persist(){
  try{if(el('confirmation').hidden)sessionStorage.setItem('fsa.draft',JSON.stringify({values:values(),stage:!el('result').hidden?'result':!el('filing').hidden?'filing':'intro'}))}catch{}
 }
 window.addEventListener('pagehide',persist);
+window.addEventListener('pageshow',()=>{el('public-ok').checked=false;el('reuse').checked=false});
 try{
  const d=JSON.parse(sessionStorage.getItem('fsa.draft'));
  if(d?.values?.some(Boolean)){

@@ -77,13 +77,18 @@ async function reload(){
  el('post').disabled=!open;
  render()
 }
+el('filing').addEventListener('input',e=>{
+ if(e.target.matches('textarea,#nickname'))el('public-ok').checked=false;
+});
+el('private').addEventListener('click',()=>{el('public-ok').checked=false;el('reuse').checked=false});
+el('erase').addEventListener('click',()=>{el('filing').reset();el('feedback').textContent='';el('publish').open=false});
 el('post').onclick=async()=>{
  if(!el('public-ok').checked){el('feedback').textContent=messages.consent;return}
  el('post').disabled=true;
  try{
   const fields=Array.from(document.querySelectorAll('#filing textarea'),t=>t.value);
   const r=await api({action:'post',fields,alias:el('nickname').value,consent:true,reuse:el('reuse').checked});
-  current=r.id;el('filing').reset();el('public-ok').checked=false;el('feedback').textContent='';
+  current=r.id;el('filing').reset();el('publish').open=false;document.querySelectorAll('.answer p').forEach(p=>p.textContent='');el('public-ok').checked=false;el('feedback').textContent='';
   try{sessionStorage.removeItem('fsa.draft')}catch{}
   metric('posted');window.dhrShow('confirmation');receipt(r);await reload();
   el('confirmation').scrollIntoView();window.showPublishedIssue?.()

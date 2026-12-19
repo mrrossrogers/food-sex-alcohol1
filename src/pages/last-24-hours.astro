@@ -40,7 +40,7 @@ const prompts = [
 {prompts.map(([title,prompt],i)=><label><strong>0{i+1} / {title}</strong>{prompt}<textarea autocomplete="off" spellcheck="false" required rows="3" maxlength="600" aria-describedby={'tip'+i}></textarea><small id={'tip'+i} role="status"></small></label>)}
 <button id="private">Keep mine private</button>
 <details id="publish"><summary>Post my declaration</summary>
-<p class="fine">Preview and revise your answers above. Once posted, you can delete this, but you can’t edit it. Public posts include your alias. Automatic screening uses a limited English vocabulary.</p>
+<p class="fine">Preview and revise your answers above. Once posted, you can delete this, but you can’t edit it. Public posts include your alias. Automatic screening uses a limited English vocabulary. Try a meal, a place and a memory. For an alias, use a combination like Quiet Fox or Happy Guest, or leave it blank.</p>
 <label>Alias (optional)<input id="nickname" maxlength="24" placeholder="Quiet Fox or leave blank"/></label>
 <label><input type="checkbox" id="public-ok"/> I agree to publish my three answers and alias publicly.</label>
 <label><input type="checkbox" id="reuse"/> The Department may also reuse this in broadcasts and newsletters. Optional.</label>
