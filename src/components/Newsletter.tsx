@@ -38,8 +38,8 @@ export default function Newsletter({ board = false }: { board?: boolean }) {
       className={board ? "dispatch board-dispatch" : "dispatch newsletter"}
       aria-labelledby="dispatch-title"
     >
-      <p className="eyebrow">Food Sex Alcohol newsletter</p>
-      <h2 id="dispatch-title">Get the next dispatch</h2>
+      <p className="eyebrow">The State of Humanity Report</p>
+      <h2 id="dispatch-title">Send me next week’s report</h2>
       <p>
         One excellent meal, one awkward question and the Department’s latest
         ruling. Delivered by email. Unsubscribe anytime.

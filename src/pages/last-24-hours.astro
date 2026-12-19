@@ -1,38 +1,61 @@
 ---
-import Newsletter from "../components/Newsletter";
-import "../styles/declarations.css";
-
+import "../styles/final.css";
+const prompts = [
+ ["Your last meal on Earth", "What are you ordering, where are you eating it, and why?"],
+ ["Your final evening", "Who gets your final evening, and what makes them worth spending it with?"],
+ ["Your last toast", "What’s in your glass, where are you sitting, and who are you raising it to?"]
+];
 ---
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<link rel="canonical" href="https://www.foodsexalcohol.com/last-24-hours" />
-<script is:inline defer src="/metrics.js"></script>
-<meta name="referrer" content="no-referrer" />
-<title>Food Sex Alcohol | Office of Final Declarations</title>
+<html lang="en"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Food Sex Alcohol | Your Final 24 Hours</title>
+<meta name="description" content="Choose your last meal, your company and your final toast with Brenda at the Department of Human Retention. A fictional exercise."/>
+<meta name="referrer" content="no-referrer"/>
+<link rel="canonical" href="https://www.foodsexalcohol.com/last-24-hours"/>
+<meta property="og:image" content="https://www.foodsexalcohol.com/images/hero.png"/>
+<meta property="og:title" content="Humanity ends in 24 hours. How will you spend them?"/>
+<link rel="stylesheet" href="/reader.css"/>
+<script is:inline defer src="/metrics.js"></script><script is:inline defer src="/department-tools.js"></script>
 </head>
 <body>
-<header>Office of Final Declarations</header>
-<div class="mast">
-  <h1><img src="/declarations/fsa.png" width="2000" height="588" alt="FOOD. SEX. ALCOHOL." /></h1>
-  <h2>Humanity’s final comment section<span>.</span></h2>
-</div>
-<aside><small id="mode" role="status">Loading declarations…</small><h3>What would you do with your last 24 hours on Earth?</h3>
-<button disabled class="red" id="start">Loading board…</button></aside>
-<button id="retry" hidden>Retry loading declarations</button>
-<small id="status" role="status"></small>
-<nav id="tabs" aria-label="Sort declarations"></nav><main id="feed"></main>
-<p class="guidance">Keep names private. No threats, explicit content or harassment.</p>
-<Newsletter board client:load />
-<nav class="return-links" aria-label="More from the Department">
- <a href="/">Journal</a>
- <a id="back" href="https://pdoomcalculator.com/">Get your P(doom) score.</a>
-</nav>
-<footer data-department></footer>
-<script is:inline src="/declarations/department.js"></script>
-<dialog id="editor" aria-labelledby="what"><form id="form"><b id="what"></b><br /><label>Alias (optional)<input name="alias" maxlength="24" placeholder=Anonymous /></label><label>Your words<textarea name="body" required maxlength="280" rows="5"></textarea></label><small id="count"></small><p id="preview"></p><label><input type="checkbox" required id="agree" /> <span id="consent"></span></label><button class="red" id="submit">Submit for review</button><button type="button" id="cancel">Cancel</button><small role="alert" id="error"></small></form></dialog>
-<script>import "../scripts/declarations.js";</script>
-</body>
-</html>
+<nav><a href="/journal">Journal</a><a href="/report" data-report>Weekly report</a><a href="https://pdoomcalculator.com/" data-audit>Take the audit ↗</a></nav>
+<main>
+<header><img src="/declarations/fsa.png" alt="Food Sex Alcohol" width="2000" height="588"/>
+<div class="dhr-signature"><b>DHR</b> Department of Human Retention</div></header>
+<section id="intro">
+<p class="stamp">Office of Final Declarations · Fictional satire</p>
+<h1>Humanity ends<br/>in <em>24 hours.</em></h1>
+<div class="director"><img src="/declarations/brenda.webp" alt="Brenda" width="400" height="500"/><div><strong>Brenda</strong><small>Director of Final Declarations</small><p id="greeting">You’ve got one day left. I’ll handle the paperwork.</p></div></div>
+<p class="questions">What are you eating? Who are you spending the night with? What are you drinking?</p>
+<p>The Department requires your final declaration.</p>
+<button id="start">Make my final arrangements</button>
+<p class="fine">No login or score needed. Your answers stay on this page.</p>
+</section>
+<form id="filing" hidden>
+<h2 tabindex="-1">Your final arrangements</h2>
+<p>Alone is fine. Water counts. Keep names and private details out.</p>
+<p id="progress" role="status">0 of 3 answered</p>
+{prompts.map(([title,prompt],i)=><label><strong>0{i+1} / {title}</strong>{prompt}<textarea required rows="3" maxlength="600" aria-describedby={'tip'+i}></textarea><small id={'tip'+i} role="status"></small></label>)}
+<button>Complete privately</button>
+<p class="fine">Public posting is closed. Nothing will be published or sent for review.</p>
+<button class="plain" type="button" id="back">Back to Brenda</button>
+</form>
+<section hidden id="result">
+<p class="stamp">Private · Not published</p>
+<h2 tabindex="-1">Final arrangements complete.</h2>
+{prompts.map(([title])=><div class="answer"><strong>{title}</strong><p></p></div>)}
+<button id="save">Save my declaration</button>
+<button id="challenge" class="plain">Challenge a friend</button>
+<small id="message" role="status">Only the invitation is shared. Your answers stay private.</small>
+<a class="cta" href="https://pdoomcalculator.com/" data-audit>How doomed am I? ↗</a>
+<button class="plain" id="edit">Edit privately</button><button class="plain" id="erase">Erase my answers</button>
+</section>
+<footer>
+<a href="/report" data-report>Read this week’s State of Humanity Report</a>
+<a href="/report#subscribe" class="subscribe-report">Get next week’s report</a>
+<a href="/privacy">Privacy, terms &amp; removal</a>
+<p>Administered by the Department of Human Retention. A work of satire.</p>
+</footer></main>
+<script is:inline src="/final.js"></script>
+</body></html>

@@ -15,9 +15,14 @@
     script.async=true;
     script.src='https://www.googletagmanager.com/gtag/js?id='+id;
     document.head.append(script);
+    if(new URLSearchParams(location.search).get('from')==='evelyn')tag('event','evelyn_referral');
+    try{
+      if(localStorage.getItem('dhr.visited') && !sessionStorage.getItem('dhr.session'))tag('event','return_visit');
+      sessionStorage.setItem('dhr.session','1');localStorage.setItem('dhr.visited','1');
+    }catch{}
     addEventListener('audit-metric',({detail})=>{
-      const event={start:'audit_start',completed:'audit_complete',native:'share',copy:'share',fsa:'declaration_visit',save:'save_card'}[detail?.type];
-      if(event) tag('event',event);
+      const event={start:'audit_start',completed:'audit_complete',native:'share',copy:'share',fsa:'declaration_visit',save:'save_card',cancel:'share_cancel',report:'report_open',draft:'declaration_start',private:'declaration_complete',calculator:'calculator_visit',signup_interest:'signup_click'}[detail?.type];
+      if(event) tag('event',event,{source_page:location.pathname,method:detail.type});
     });
   }
   const ui=document.createElement('div');

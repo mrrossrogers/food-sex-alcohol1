@@ -1,0 +1,26 @@
+---
+import Newsletter from "../components/Newsletter";
+import "../styles/final.css";
+---
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>The State of Humanity Report | Food Sex Alcohol</title>
+<link rel="canonical" href="https://www.foodsexalcohol.com/report"/>
+<script is:inline defer src="/metrics.js"></script>
+</head><body>
+<nav><a href="/">Final Declarations</a><a href="/journal">Journal</a><a href="https://pdoomcalculator.com/">Take the audit ↗</a></nav>
+<main><p class="stamp">Department of Human Retention · Weekly satire</p>
+<h1>The State of Humanity Report</h1>
+<article id="issue"><p>Issue 01 is in preparation. The complete report will be free to read here. No email required.</p></article>
+<script is:inline>
+fetch('/current-issue.json',{cache:'no-store'}).then(r=>r.json()).then(i=>{
+ if(!i.published||!(Date.parse(i.date)<=Date.now())||!i.paragraphs?.length)return;
+ const body=document.getElementById('issue');body.replaceChildren();
+ for(const text of [i.date,i.title,...i.paragraphs]){
+ const p=document.createElement('p');p.textContent=text;body.append(p)}
+}).catch(()=>{});
+</script>
+<div id="subscribe"><Newsletter board client:load /></div>
+<footer><a href="/privacy">Privacy, terms &amp; removal</a>Administered by the Department of Human Retention. A work of satire.</footer></main>
+</body></html>

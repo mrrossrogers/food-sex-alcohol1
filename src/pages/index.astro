@@ -1,10 +1,4 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import Home from "../components/Home";
-const pilot = Boolean((import.meta.env.DEV && process.env.PDOOM_FIXTURE) ||
-  (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "codex/last-24-hours"));
+import Final from "./last-24-hours.astro";
 ---
-
-<Layout noindex={pilot}>
-  <Home client:load pilot={true} />
-</Layout>
+<Final />

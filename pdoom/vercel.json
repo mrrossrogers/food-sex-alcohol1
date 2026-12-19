@@ -1,6 +1,6 @@
 {
   "framework": null,
   "installCommand": "",
-  "buildCommand": "node -e \"const fs=require('fs'); fs.mkdirSync('dist',{recursive:true}); for(const f of ['index.html','department.js','metrics.js','robots.txt','sitemap.xml']) fs.copyFileSync(f,'dist/'+f)\"",
+  "buildCommand": "node -e \"const fs=require('fs'); fs.mkdirSync('dist',{recursive:true}); for(const f of ['evelyn.webp','department-tools.js','reader.css','index.html','department.js','metrics.js','robots.txt','sitemap.xml']) fs.copyFileSync(f,'dist/'+f)\"",
   "outputDirectory": "dist"
 }

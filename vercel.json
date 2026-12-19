@@ -41,6 +41,19 @@
           "value": "no-referrer"
         }
       ]
+    },
+    {
+      "source": "/current-issue.json",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "https://pdoomcalculator.com"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ],
   "redirects": [
