@@ -59,7 +59,7 @@ export const ALL:APIRoute=async({request,cookies,url})=>{
    const parent=d.action==='post'?null:d.id;
    if(d.alias && (typeof d.alias!=='string'||safety({alias:d.alias.trim(),fields:[]})!=='pass'))return fail('alias',422);
    const result=await screen({fields:d.fields,alias:d.alias,consent:d.consent,reuse:d.reuse,kind:parent?'comment':'declaration'},evaluate);
-   if(!result.publish||!result.fingerprint)return send({error:'reason' in result?result.reason:'check_fields',field:'field' in result?result.field:null},422);
+   if(!result.publish||!('fingerprint' in result)||!result.fingerprint)return send({error:'reason' in result?result.reason:'check_fields',field:'field' in result?result.field:null},422);
    const {receipt,receiptHash}=newReceipt();
    const reply=parent?null:replies[parseInt(result.fingerprint.slice(0,2),16)%replies.length];
    const [p]=await sql`insert into fsa_community.posts(parent,alias,fields,reuse,choice,receipt_hash,fingerprint,reply)
@@ -86,4 +86,5 @@ export const ALL:APIRoute=async({request,cookies,url})=>{
   return send({ok:true});
  }catch{return fail('offline',503)}
 };
+
 
