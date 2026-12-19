@@ -26,11 +26,12 @@ fields.forEach((f,i)=>{
  f.onblur=()=>el('tip'+i).textContent=check(i);
 });
 function show(id){
- for(const key of ['intro','filing','result'])el(key).hidden=key!==id;
+ for(const key of ['intro','filing','result','confirmation'])el(key).hidden=key!==id;
  (el(id).querySelector('h2')||el('start')).focus({preventScroll:true});
  el(id).scrollIntoView({block:'start'});
 }
 let started=false,finished=false;
+window.dhrShow=show;
 el('start').onclick=()=>{if(!started)metric('draft');started=true;show('filing')};
 el('back').onclick=()=>show('intro');
 el('edit').onclick=()=>show('filing');
@@ -40,9 +41,9 @@ el('filing').onsubmit=e=>{
  if(missing>=0){fields[missing].setCustomValidity('Please add your answer.');fields[missing].reportValidity();return}
  document.querySelectorAll('.answer p').forEach((p,i)=>p.textContent=answers[i]);
  show('result');
- if(!finished){finished=true;metric('private');window.departmentReader?.()}
+ if(!finished){finished=true;metric('private');window.showPublishedIssue?.()}
 };
-el('erase').onclick=()=>{
+el('erase').onclick=()=>{try{sessionStorage.removeItem('fsa.draft')}catch{}
  fields.forEach(f=>{f.value='';f.oninput()});
  document.querySelectorAll('.answer p').forEach(p=>p.textContent='');
  el('message').textContent='Only the invitation is shared. Your answers stay private.';started=finished=false;show('intro');
@@ -54,4 +55,20 @@ el('save').onclick=()=>{
  a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),3000);metric('save');
 };
+
+function persist(){
+ try{if(el('confirmation').hidden)sessionStorage.setItem('fsa.draft',JSON.stringify({values:values(),stage:!el('result').hidden?'result':!el('filing').hidden?'filing':'intro'}))}catch{}
+}
+window.addEventListener('pagehide',persist);
+try{
+ const d=JSON.parse(sessionStorage.getItem('fsa.draft'));
+ if(d?.values?.some(Boolean)){
+ fields.forEach((f,i)=>f.value=d.values[i]||'');update();
+ if(d.stage==='result'){finished=true;el('filing').requestSubmit()}
+ else if(d.stage==='filing')show('filing')
+ }
+}catch{}
+if(new URLSearchParams(location.search).get('from')==='evelyn'){
+ document.querySelectorAll('[data-audit]').forEach(a=>{a.textContent='Back to my verdict ↗';a.href='https://pdoomcalculator.com/#verdict'})
+}
 })();

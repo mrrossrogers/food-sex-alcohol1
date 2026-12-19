@@ -30,7 +30,7 @@
       sessionStorage.setItem('dhr.session','1');localStorage.setItem('dhr.visited','1');
     }catch{}
     addEventListener('audit-metric',({detail})=>{
-      const event={start:'audit_start',completed:'audit_complete',native:'share',copy:'share',fsa:'declaration_visit',save:'save_card',cancel:'share_cancel',report:'report_open',draft:'declaration_start',private:'declaration_complete',calculator:'calculator_visit',signup_interest:'signup_click'}[detail?.type];
+      const event={start:'audit_start',completed:'audit_complete',native:'share',copy:'share',fsa:'declaration_visit',save:'save_card',cancel:'share_cancel',report:'report_open',posted:'declaration_published',commented:'comment_published',liked:'board_like',draft:'declaration_start',private:'declaration_complete',calculator:'calculator_visit',signup_interest:'signup_click'}[detail?.type];
       if(typeof event==="string") tag('event',event,{source_page:location.pathname,method:detail.type});
     });
   }
@@ -60,7 +60,7 @@
     compact();
   }
   function ask(){
-    ui.textContent='Allow Google Analytics cookies to measure visits and interactions? Quiz answers and declaration drafts stay in your browser. Newsletter signups go to beehiiv. You can change your choice here anytime. ';
+    ui.textContent='Allow Google Analytics cookies to measure visits and interactions? Private answers stay in your browser. Newsletter signups go to beehiiv. You can change your choice here anytime. ';
     button('Allow analytics',()=>choose('yes'));
     button('Decline',()=>choose('no'));
   }

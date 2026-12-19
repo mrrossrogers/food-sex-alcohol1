@@ -10,7 +10,7 @@ await p.addInitScript(()=>{Object.defineProperty(navigator,'share',{configurable
 await p.route('**/*',r=>{
  const u=new URL(r.request().url());
  if(!['pdoomcalculator.com','www.foodsexalcohol.com'].includes(u.hostname))return r.abort();
- const base=u.host==='pdoomcalculator.com'?'pdoom/dist':'dist/client';
+ if(u.pathname==='/api/community')return r.fulfill({json:{open:true,posts:[]}});const base=u.host==='pdoomcalculator.com'?'pdoom/dist':'dist/client';
  let f=base+u.pathname;
  if(!fs.existsSync(f))return r.abort();
  if(fs.statSync(f).isDirectory()) f+='/index.html';
@@ -45,12 +45,15 @@ await p.click('#bridge');
 assert.equal(p.url(),'https://www.foodsexalcohol.com/last-24-hours?from=evelyn');
 assert.match(await p.innerText('#greeting'),/Evelyn/);await check('brenda');
 await p.click('#start');
-const f=p.locator('textarea');
+const f=p.locator('#filing textarea');
 for(let [i,t] of ['Pizza','My wife. She’s standing behind me.','Water. I’ve been sober for 14 years.'].entries()){await f.nth(i).fill(t);await f.nth(i).blur()}
 assert.match(await p.innerText('#tip0'),/pizza/);assert.match(await p.innerText('#tip1'),/Ready/);assert.match(await p.innerText('#tip2'),/Ready/);await check('private-form');
-await p.click('#filing button:first-of-type');await p.waitForSelector('dialog[open]');await check('reader');await p.keyboard.press('Escape');
+await p.click('#private');await p.waitForSelector('#result');await check('private-complete');
+assert.equal(await p.locator('dialog[open]').count(),0);
+await p.click('#see');await p.click('#mine');assert.equal(await f.first().inputValue(),'Pizza');
+await p.click('#result [data-audit]');await p.waitForSelector('#bridge');await p.goBack();await p.waitForSelector('#result');assert.equal(await f.first().inputValue(),'Pizza');
 await p.evaluate(()=>Object.defineProperty(navigator,'share',{value:undefined}));await p.click('#challenge');assert(!(await p.evaluate(()=>window.copied)).includes('Pizza'));
-await p.click('#edit');assert.equal(await f.first().inputValue(),'Pizza');await p.click('#filing button:first-of-type');assert.equal(await p.locator('dialog[open]').count(),0);
+await p.click('#edit');assert.equal(await f.first().inputValue(),'Pizza');await p.click('#private');assert.equal(await p.locator('dialog[open]').count(),0);
 await p.route('**/current-issue.json',r=>r.fulfill({json:{published:true,date:'2026-12-10',title:'QA edition',paragraphs:['Synthetic issue test']}}));
 await p.locator('[data-report]').first().click();await p.waitForSelector('text=Synthetic issue test');await p.keyboard.press('Escape');
 await p.click('#erase');assert.equal(await f.first().inputValue(),'');
@@ -70,3 +73,4 @@ console.log('PASS',width);await p.close()
 }
 }finally{await browser.close()}
 })()
+

@@ -1,5 +1,6 @@
 ---
 import "../styles/final.css";
+import Newsletter from "../components/Newsletter";
 const prompts = [
  ["Your last meal on Earth", "What are you ordering, where are you eating it, and why?"],
  ["Your final evening", "Who gets your final evening, and what makes them worth spending it with?"],
@@ -24,38 +25,58 @@ const prompts = [
 <header><img src="/declarations/fsa.png" alt="Food Sex Alcohol" width="2000" height="588"/>
 <div class="dhr-signature"><b>DHR</b> Department of Human Retention</div></header>
 <section id="intro">
-<p class="stamp">Office of Final Declarations · Fictional satire</p>
+<p class="stamp">Office of Final Declarations</p>
 <h1>Humanity ends<br/>in <em>24 hours.</em></h1>
 <div class="director"><img src="/declarations/brenda.webp" alt="Brenda" width="400" height="500"/><div><strong>Brenda</strong><small>Director of Final Declarations</small><p id="greeting">You’ve got one day left. I’ll handle the paperwork.</p></div></div>
 <p class="questions">What are you eating? Who are you spending the night with? What are you drinking?</p>
 <p>The Department requires your final declaration.</p>
 <button id="start">Make my final arrangements</button>
-<p class="fine">No login or score needed. Your answers stay on this page.</p>
+<p class="fine">No login or score needed. Post publicly or finish privately.</p>
 </section>
 <form id="filing" autocomplete="off" hidden>
 <h2 tabindex="-1">Your final arrangements</h2>
 <p>Alone is fine. Water counts. Keep names and private details out.</p>
 <p id="progress" role="status">0 of 3 answered</p>
 {prompts.map(([title,prompt],i)=><label><strong>0{i+1} / {title}</strong>{prompt}<textarea autocomplete="off" spellcheck="false" required rows="3" maxlength="600" aria-describedby={'tip'+i}></textarea><small id={'tip'+i} role="status"></small></label>)}
-<button>Complete privately</button>
-<p class="fine">Public posting is closed. Nothing will be published or sent for review.</p>
+<button id="private">Keep mine private</button>
+<details id="publish"><summary>Post my declaration</summary>
+<p class="fine">Preview and revise your answers above. Once posted, you can delete this, but you can’t edit it. Public posts include your alias. Automatic screening uses a limited English vocabulary.</p>
+<label>Alias (optional)<input id="nickname" maxlength="24" placeholder="Quiet Fox or leave blank"/></label>
+<label><input type="checkbox" id="public-ok"/> I agree to publish my three answers and alias publicly.</label>
+<label><input type="checkbox" id="reuse"/> The Department may also reuse this in broadcasts and newsletters. Optional.</label>
+<button type="button" id="post" disabled>Post my declaration</button>
+<p role="status" id="feedback"></p></details>
 <button class="plain" type="button" id="back">Back to Brenda</button>
 </form>
 <section hidden id="result">
 <p class="stamp">Private · Not published</p>
 <h2 tabindex="-1">Final arrangements complete.</h2>
 {prompts.map(([title])=><div class="answer"><strong>{title}</strong><p></p></div>)}
-<button id="save">Save my declaration</button>
+<button id="save">Download declaration (TXT)</button>
 <button id="challenge" class="plain">Challenge a friend</button>
 <small id="message" role="status">Only the invitation is shared. Your answers stay private.</small>
 <a class="cta" href="https://pdoomcalculator.com/" data-audit>How doomed am I? ↗</a>
 <button class="plain" id="edit">Edit privately</button><button class="plain" id="erase">Erase my answers</button>
 </section>
+<section id="confirmation" hidden><h2 tabindex="-1">Final declaration approved</h2><p>Published with your alias. Save your deletion receipt below.</p><div id="published"></div><a data-audit class="cta" href="https://pdoomcalculator.com/">How doomed am I? ↗</a></section>
+<div id="receipts" aria-live="polite"></div>
+<a class="cta" id="see" href="#board">See everyone’s final arrangements</a>
+<section id="board"><p class="stamp">Office of Final Declarations</p>
+<h2 tabindex="-1">Everyone’s final arrangements</h2>
+<button class="plain" id="mine">My declaration ↑</button>
+<label>Browse <select id="order"><option>Department’s Choice</option><option>Latest</option><option>Most liked</option><option>Department replies</option></select></label>
+<p id="board-status" role="status"></p><div id="posts"></div>
+<button id="refresh" class="plain">Refresh board</button>
+<details><summary>Delete with a saved receipt</summary>
+<label>Private receipt<input id="receipt" type="password" autocomplete="off" maxlength="90"/></label><button id="remove">Delete permanently</button><p id="removal" role="status"></p></details>
+</section>
+<Newsletter board client:load />
 <footer>
-<a href="/report" data-report>Read this week’s State of Humanity Report</a>
+<a href="https://www.youtube.com/@DepartmentOfHumanRetention" target="_blank" rel="noopener noreferrer">Watch Department briefings on YouTube ↗</a>
+<a href="/report" data-report>The State of Humanity Report · Coming soon</a>
 <a href="/report#subscribe" class="subscribe-report">Get next week’s report</a>
 <a href="/privacy">Privacy, terms &amp; removal</a>
 <p>Administered by the Department of Human Retention. A work of satire.</p>
 </footer></main>
-<script is:inline src="/final.js"></script>
+<script is:inline src="/final.js"></script><script is:inline src="/board.js"></script>
 </body></html>

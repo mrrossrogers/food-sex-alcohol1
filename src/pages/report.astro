@@ -21,6 +21,6 @@ fetch('/current-issue.json',{cache:'no-store'}).then(r=>r.json()).then(i=>{
  const p=document.createElement('p');p.textContent=text;body.append(p)}
 }).catch(()=>{});
 </script>
-<div id="subscribe"><Newsletter board client:load /></div>
+<div id="subscribe"><Newsletter board client:load compact /></div>
 <footer><a href="/privacy">Privacy, terms &amp; removal</a>Administered by the Department of Human Retention. A work of satire.</footer></main>
 </body></html>

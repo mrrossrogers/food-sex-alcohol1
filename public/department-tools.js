@@ -31,6 +31,10 @@
    if(e.target.closest('.subscribe-report'))metric('signup_interest')
  });
  window.departmentReader=reader;
+ window.showPublishedIssue=async()=>{
+   try{const issue=await (await fetch(base+'/current-issue.json',{cache:'no-store'})).json();
+   if(issue?.published===true&&Date.parse(issue.date)<=Date.now()&&issue.paragraphs?.length)reader()}catch{}
+ };
  window.departmentShare=async(text,url,status)=>{
    if(navigator.share){
      try{await navigator.share({text,url});metric('native');status.textContent='Shared.';return}

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import "../styles/newsletter.css";
 
-export default function Newsletter({ board = false }: { board?: boolean }) {
+export default function Newsletter({ board = false, compact = false }: { board?: boolean; compact?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const container = host.current;
@@ -38,7 +38,7 @@ export default function Newsletter({ board = false }: { board?: boolean }) {
       className={board ? "dispatch board-dispatch" : "dispatch newsletter"}
       aria-labelledby="dispatch-title"
     >
-      <p className="eyebrow">The State of Humanity Report</p>
+      {!compact && <p className="eyebrow">The State of Humanity Report</p>}
       <h2 id="dispatch-title">Send me next week’s report</h2>
       <p>
         One excellent meal, one awkward question and the Department’s latest
