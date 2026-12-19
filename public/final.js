@@ -12,17 +12,17 @@ function check(i){
  const v=values()[i], words=v.toLowerCase().split(/\s+/);
  const repeat=words.length>2&&new Set(words).size===1;
  if(!v)return 'Add a thought here before finishing.';
- if(repeat||/(.)\1{5}|^(?:asdf|qwer|zxcv|[\W\d_]+$)/i.test(v)||values().indexOf(v)<i)return 'Could you put this one in your own words?';
- if(/^(pizza|beer)[.!]?$/i.test(v))return i===0?'Which pizza, and why that one?':hints[i];
+ if(repeat||/^[bcdfghjklmnpqrstvwxyz]{6,}$/i.test(v)||/(.)\1{5}|^(?:asdf|qwer|zxcv|[\W\d_]+$)/i.test(v)||values().indexOf(v)<i)return 'Could you put this one in your own words?';
+ if(/^(pizza|beer)[.!]?$/i.test(v))return i===0&&/^pizza/i.test(v)?'Which pizza, and why that one?':hints[i];
  if(words.length===1&&!/^(alone|solitude|water|silence|nobody|myself)[.!]?$/i.test(v))return hints[i];
  return 'Ready for your private declaration.';
 }
 function update(){
  const n=values().filter(Boolean).length;
- el('progress').textContent=n+' of 3 answered';
+ const ready=fields.filter((_,i)=>check(i).startsWith('Ready')).length;el('progress').textContent=n+' of 3 answered · '+ready+' ready. Suggestions are optional.';
 }
 fields.forEach((f,i)=>{
- f.oninput=()=>{f.setCustomValidity('');el('tip'+i).textContent='';update()};
+ f.oninput=()=>{f.setCustomValidity('');el('tip'+i).textContent='';f.dataset.ready=check(i).startsWith('Ready')?'yes':'no';update()};
  f.onblur=()=>el('tip'+i).textContent=check(i);
 });
 function show(id){
@@ -45,7 +45,7 @@ el('filing').onsubmit=e=>{
 el('erase').onclick=()=>{
  fields.forEach(f=>{f.value='';f.oninput()});
  document.querySelectorAll('.answer p').forEach(p=>p.textContent='');
- started=finished=false;show('intro');
+ el('message').textContent='Only the invitation is shared. Your answers stay private.';started=finished=false;show('intro');
 };
 el('challenge').onclick=()=>window.departmentShare('How would you spend your last 24 hours?','https://www.foodsexalcohol.com/last-24-hours',el('message'));
 el('save').onclick=()=>{

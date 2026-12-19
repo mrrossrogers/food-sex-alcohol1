@@ -32,11 +32,11 @@ const prompts = [
 <button id="start">Make my final arrangements</button>
 <p class="fine">No login or score needed. Your answers stay on this page.</p>
 </section>
-<form id="filing" hidden>
+<form id="filing" autocomplete="off" hidden>
 <h2 tabindex="-1">Your final arrangements</h2>
 <p>Alone is fine. Water counts. Keep names and private details out.</p>
 <p id="progress" role="status">0 of 3 answered</p>
-{prompts.map(([title,prompt],i)=><label><strong>0{i+1} / {title}</strong>{prompt}<textarea required rows="3" maxlength="600" aria-describedby={'tip'+i}></textarea><small id={'tip'+i} role="status"></small></label>)}
+{prompts.map(([title,prompt],i)=><label><strong>0{i+1} / {title}</strong>{prompt}<textarea autocomplete="off" spellcheck="false" required rows="3" maxlength="600" aria-describedby={'tip'+i}></textarea><small id={'tip'+i} role="status"></small></label>)}
 <button>Complete privately</button>
 <p class="fine">Public posting is closed. Nothing will be published or sent for review.</p>
 <button class="plain" type="button" id="back">Back to Brenda</button>

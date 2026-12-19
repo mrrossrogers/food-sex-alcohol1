@@ -8,13 +8,22 @@
     if(enabled) return;
     enabled=true;
     window.dataLayer=window.dataLayer||[];
-    function tag(){window.dataLayer.push(arguments)}
+    function tag(){if(!window['ga-disable-'+id])window.dataLayer.push(arguments)}
     tag('js',new Date());
     tag('config',id,{page_location:location.origin+location.pathname,allow_google_signals:false,allow_ad_personalization_signals:false});
     const script=document.createElement('script');
     script.async=true;
     script.src='https://www.googletagmanager.com/gtag/js?id='+id;
     document.head.append(script);
+    let counted=false;
+    addEventListener('message',e=>{
+      if(counted||e.origin!=='https://subscribe-forms.beehiiv.com'||e.data?.type!=='beehiiv:submitted')return;
+      const owned=Array.from(document.querySelectorAll('.dispatch-host iframe')).some(frame=>frame.contentWindow===e.source);
+      if(!owned)return;
+      counted=true;
+      tag('event','newsletter_submit',{source_page:location.pathname,method:'beehiiv'});
+    });
+    if(location.pathname==='/report')tag('event','report_open',{source_page:'report'});
     if(new URLSearchParams(location.search).get('from')==='evelyn')tag('event','evelyn_referral');
     try{
       if(localStorage.getItem('dhr.visited') && !sessionStorage.getItem('dhr.session'))tag('event','return_visit');
@@ -22,7 +31,7 @@
     }catch{}
     addEventListener('audit-metric',({detail})=>{
       const event={start:'audit_start',completed:'audit_complete',native:'share',copy:'share',fsa:'declaration_visit',save:'save_card',cancel:'share_cancel',report:'report_open',draft:'declaration_start',private:'declaration_complete',calculator:'calculator_visit',signup_interest:'signup_click'}[detail?.type];
-      if(event) tag('event',event,{source_page:location.pathname,method:detail.type});
+      if(typeof event==="string") tag('event',event,{source_page:location.pathname,method:detail.type});
     });
   }
   const ui=document.createElement('div');
@@ -37,8 +46,17 @@
   function compact(){ui.replaceChildren();button('Privacy & cookies',ask)}
   function choose(value){
     try{localStorage.setItem(key,value)}catch{}
-    if(value==='yes') enable();
-    else if(enabled){location.reload();return}
+    if(value==='yes'){window['ga-disable-'+id]=false;enable()}
+    else if(enabled){
+      window['ga-disable-'+id]=true;
+      for(const cookie of document.cookie.split(';')){
+        const name=cookie.split('=')[0].trim();
+        if(!/^_ga(?:_|$)/.test(name))continue;
+        for(const suffix of ['', '; Domain='+location.hostname.split('.').slice(-2).join('.')])
+          document.cookie=name+'=; Max-Age=0; Path=/'+suffix;
+      }
+      try{localStorage.removeItem('dhr.visited');sessionStorage.removeItem('dhr.session')}catch{}
+    }
     compact();
   }
   function ask(){

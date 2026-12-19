@@ -15,7 +15,7 @@ import "../styles/final.css";
 <article id="issue"><p>Issue 01 is in preparation. The complete report will be free to read here. No email required.</p></article>
 <script is:inline>
 fetch('/current-issue.json',{cache:'no-store'}).then(r=>r.json()).then(i=>{
- if(!i.published||!(Date.parse(i.date)<=Date.now())||!i.paragraphs?.length)return;
+ if(i.published!==true||!(Date.parse(i.date)<=Date.now())||!Array.isArray(i.paragraphs)||!i.paragraphs.length)return;
  const body=document.getElementById('issue');body.replaceChildren();
  for(const text of [i.date,i.title,...i.paragraphs]){
  const p=document.createElement('p');p.textContent=text;body.append(p)}

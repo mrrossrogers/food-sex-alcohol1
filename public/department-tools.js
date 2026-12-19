@@ -17,7 +17,7 @@
    article.textContent='Our first issue is in preparation. You can read it here without signing up once it’s published.';
    modal.showModal();modal.scrollTop=0;close.focus();metric('report');
    fetch(base+'/current-issue.json',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'}).then(r=>r.ok?r.json():null).then(issue=>{
-     if(!issue?.published || !Array.isArray(issue.paragraphs) || !issue.paragraphs.length)return;
+     if(issue?.published!==true || !Array.isArray(issue.paragraphs) || !issue.paragraphs.length)return;
      const date=Date.parse(issue.date);
      if(!Number.isFinite(date)||date>Date.now())return;
      article.replaceChildren();

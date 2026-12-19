@@ -892,7 +892,9 @@ function intake() {
   };
   $("skip").onclick = () => begin("general");
 }
+let questions=[],remarks=new Set();
 function begin(k) {
+  questions=[];remarks.clear();
   field = k;
   run = [];
   eventName("start");
@@ -901,7 +903,7 @@ function begin(k) {
 function ask() {
   document.body.className = "asking";
   dial.hidden = true;
-  const item = draw(run.length % 2 ? "common" : field, run);
+  const item = questions[run.length] ??= draw(run.length % 2 ? "common" : field, run);
   heading("Question " + (run.length + 1) + " of " + lengthOfAudit);
   box.innerHTML =
     '<progress max="' +
@@ -910,7 +912,8 @@ function ask() {
     (run.length + 1) +
     '"></progress><p class="prompt"></p>';
   box.querySelector("p").textContent = item.q;
-  if(run.length===2||run.length===4){
+  if((run.length===2||run.length===4)&&!remarks.has(run.length)){
+    remarks.add(run.length);
     const chosen=run.at(-1);
     const lines=run.length===2?['Surprisingly encouraging. I’ve asked for a second opinion.','I’ve marked that as human. For now.','Your confidence has been recorded separately from your qualifications.']:['A sound decision. I shall investigate immediately.','Your answer has been forwarded to someone equally unqualified.','I understand. Unfortunately, the algorithm does not.'];
     const aside=document.createElement('p');aside.id='remark';
@@ -926,6 +929,12 @@ function ask() {
       run.length === lengthOfAudit ? verdict(result(field, run)) : ask();
     };
     box.append(b);
+  }
+  if(run.length){
+    const back=document.createElement('button');
+    back.className='quiet';back.id='previous';back.textContent='Previous question';
+    back.onclick=()=>{run.pop();ask()};
+    box.append(back);
   }
   const change = document.createElement("button");
   change.className = "quiet";
