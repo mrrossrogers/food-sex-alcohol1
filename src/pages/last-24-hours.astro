@@ -1,15 +1,15 @@
 ---
 import Newsletter from "../components/Newsletter";
 import "../styles/declarations.css";
-const preview = (import.meta.env.DEV && process.env.PDOOM_FIXTURE) ||
-  (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "codex/last-24-hours");
+
 ---
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<meta name="robots" content="noindex,nofollow,noarchive" />
+<link rel="canonical" href="https://www.foodsexalcohol.com/last-24-hours" />
+<script is:inline defer src="/metrics.js"></script>
 <meta name="referrer" content="no-referrer" />
 <title>Food Sex Alcohol | Office of Final Declarations</title>
 </head>
@@ -25,10 +25,10 @@ const preview = (import.meta.env.DEV && process.env.PDOOM_FIXTURE) ||
 <small id="status" role="status"></small>
 <nav id="tabs" aria-label="Sort declarations"></nav><main id="feed"></main>
 <p class="guidance">Keep names private. No threats, explicit content or harassment.</p>
-{preview && <Newsletter board client:load />}
+<Newsletter board client:load />
 <nav class="return-links" aria-label="More from the Department">
  <a href="/">Journal</a>
- <a id="back" href={preview ? "/pdoom" : "https://pdoomcalculator.com/"}>Get your P(doom) score.</a>
+ <a id="back" href="https://pdoomcalculator.com/">Get your P(doom) score.</a>
 </nav>
 <footer data-department></footer>
 <script is:inline src="/declarations/department.js"></script>

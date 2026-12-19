@@ -79,11 +79,11 @@ async function load() {
       : "LOCAL TEST · MODERATED"
     : result.hosted
       ? "SUBMISSIONS PAUSED"
-      : "PREVIEW · EXAMPLES ONLY";
+      : "EXAMPLES ONLY · PRIVATE DRAFTS";
   $("start").disabled = false;
   $("start").textContent = open
     ? "Make your final declaration"
-    : "Preview your declaration";
+    : "Draft your declaration";
   $("consent").textContent = open
     ? result.hosted
       ? "Allow this text and alias to be shown to preview participants after review. No private details. No permission for public launch."

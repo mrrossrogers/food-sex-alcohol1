@@ -6,5 +6,5 @@ const pilot = Boolean((import.meta.env.DEV && process.env.PDOOM_FIXTURE) ||
 ---
 
 <Layout noindex={pilot}>
-  <Home client:load pilot={pilot} />
+  <Home client:load pilot={true} />
 </Layout>

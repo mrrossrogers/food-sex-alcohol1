@@ -16,7 +16,7 @@ const featuredStorySlugs = [
 const featured = featuredStorySlugs.map((slug) => stories.find((story) => story.slug === slug)!);
 
 export default function Home({pilot = false}: {pilot?: boolean}) {
-  const departmentLinks = pilot && <><a href="/last-24-hours">Final Declarations</a><a href="/pdoom">P(Doom) Audit</a></>;
+  const departmentLinks = pilot && <><a href="/last-24-hours">Final Declarations</a><a href="https://pdoomcalculator.com/">P(Doom) Audit</a></>;
   const [menuOpen, setMenuOpen] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
 

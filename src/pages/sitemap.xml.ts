@@ -12,6 +12,7 @@ const escapeXml = (value: string) => value
 
 export const GET: APIRoute = () => {
   const urls = [
+    { path: "/last-24-hours", lastModified: "2026-12-18", priority: "0.9" },
     { path: "/", lastModified: "2026-08-06", priority: "1.0" },
     ...categories.map((category) => ({
       path: `/${category.toLowerCase()}`,
